@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, CheckCircle2, ArrowRight, ShieldCheck } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { X, Check, ArrowUpRight } from 'lucide-react';
 
 export default function EstimateModal({ isOpen, onClose, initialService = '' }) {
   const [formData, setFormData] = useState({
@@ -9,9 +8,9 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
     phone: '',
     email: '',
     address: '',
-    service: initialService || 'Roof Replacement (Full System)',
+    service: initialService || 'Full Architectural Replacement',
     preferredWindow: 'Morning (8 AM – 12 PM)',
-    urgency: 'Standard Scheduling (Next 1–3 Days)'
+    urgency: 'Standard Scheduling (1–3 Days)',
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -19,7 +18,7 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
 
   useEffect(() => {
     if (initialService) {
-      setFormData(prev => ({ ...prev, service: initialService }));
+      setFormData((prev) => ({ ...prev, service: initialService }));
     }
   }, [initialService]);
 
@@ -29,84 +28,71 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSubmitted(true);
-      try {
-        confetti({
-          particleCount: 80,
-          spread: 60,
-          origin: { y: 0.5 },
-          colors: ['#C88256', '#DEBAA3', '#0B0E0F', '#FFFFFF']
-        });
-      } catch (err) {}
-    }, 500);
+    }, 450);
   };
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-carbon-950/85 backdrop-blur-xl"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-carbon-950/80 backdrop-blur-md"
           onClick={onClose}
         >
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 16 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="bg-carbon-950 border border-white/20 max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl relative flex flex-col text-chalk"
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            transition={{ duration: 0.25 }}
+            className="bg-white text-carbon-950 border border-carbon-950/15 max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-obsidian-lg"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Top Bar */}
-            <div className="p-6 bg-carbon-900 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 border border-copper-400 bg-carbon-950 text-copper-400 flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-copper-400 font-bold block">
-                    RIDGELINE ARCHITECTURAL
-                  </span>
-                  <h3 className="font-sans font-bold text-lg text-white">
-                    Book Architectural Inspection
-                  </h3>
-                </div>
+            <div className="p-6 sm:px-8 bg-limestone-200 border-b border-carbon-950/10 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-mono font-medium uppercase tracking-[0.18em] text-copper-600 block mb-1">
+                  Ridgeline · Dallas–Fort Worth
+                </span>
+                <h3 className="font-display font-bold text-2xl sm:text-3xl text-carbon-950 tracking-[-0.02em]">
+                  Schedule Roof Assessment
+                </h3>
               </div>
 
               <button
                 onClick={onClose}
-                className="w-8 h-8 border border-white/20 flex items-center justify-center text-stone-300 hover:bg-copper-500 hover:text-carbon-950 transition-colors cursor-pointer"
+                aria-label="Close modal"
+                className="w-9 h-9 border border-carbon-950/15 flex items-center justify-center text-carbon-800 hover:bg-carbon-950 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Modal Body */}
             <div className="p-6 sm:p-8">
               {isSubmitted ? (
-                <div className="py-8 text-center space-y-4 animate-in fade-in duration-200">
-                  <div className="w-14 h-14 rounded-full bg-copper-500/20 border border-copper-400 text-copper-400 flex items-center justify-center mx-auto shadow-copper-glow">
-                    <CheckCircle2 className="w-7 h-7" />
+                <div className="py-8 text-center space-y-5">
+                  <div className="w-12 h-12 rounded-full border border-copper-600 text-copper-600 flex items-center justify-center mx-auto">
+                    <Check className="w-6 h-6" />
                   </div>
 
-                  <div className="space-y-1">
-                    <h4 className="font-sans font-bold text-2xl text-white">
-                      Inspection Confirmed
+                  <div className="space-y-2">
+                    <h4 className="font-display font-bold text-2xl sm:text-3xl text-carbon-950">
+                      Assessment Confirmed
                     </h4>
-                    <p className="text-xs text-stone-300 max-w-sm mx-auto leading-relaxed">
-                      Thank you, <strong className="text-white">{formData.name}</strong>. Our regional field director will call you at <strong className="text-copper-400">{formData.phone}</strong> shortly to confirm access coordinates.
+                    <p className="text-sm text-carbon-700 max-w-sm mx-auto leading-relaxed">
+                      Thank you, <span className="font-medium text-carbon-950">{formData.name}</span>.
+                      A senior project director will contact{' '}
+                      <span className="text-copper-600 font-medium">{formData.phone}</span> shortly to
+                      confirm your {formData.preferredWindow} window.
                     </p>
                   </div>
 
-                  <div className="p-3 bg-carbon-900 border border-white/10 text-xs font-mono text-stone-300 max-w-xs mx-auto">
-                    <div>Preferred Window: <strong className="text-copper-300">{formData.preferredWindow}</strong></div>
-                    <div className="mt-1 text-copper-400 font-bold">4K Drone Flight Included at Zero Fee</div>
-                  </div>
-
                   <button
-                    onClick={onClose}
-                    className="px-6 py-2.5 bg-copper-500 hover:bg-copper-400 text-carbon-950 text-xs font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-lg active:scale-95"
+                    onClick={() => {
+                      setIsSubmitted(false);
+                      onClose();
+                    }}
+                    className="px-6 py-3 bg-carbon-950 hover:bg-copper-600 text-white text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     Return to Site
                   </button>
@@ -115,7 +101,7 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-copper-400 mb-1 font-bold">
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500 mb-1.5">
                         Your Name *
                       </label>
                       <input
@@ -124,28 +110,28 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
                         placeholder="Jane Doe"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-copper-400 placeholder:text-stone-500 transition-colors"
+                        className="w-full px-3.5 py-2.5 bg-limestone-100 border border-carbon-950/15 text-sm text-carbon-950 focus:outline-none focus:border-copper-600 placeholder:text-stone-400"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-copper-400 mb-1 font-bold">
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500 mb-1.5">
                         Phone Number *
                       </label>
                       <input
                         type="tel"
                         required
-                        placeholder="(214) 000-0000"
+                        placeholder="(214) 555-0192"
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-copper-400 placeholder:text-stone-500 transition-colors"
+                        className="w-full px-3.5 py-2.5 bg-limestone-100 border border-carbon-950/15 text-sm text-carbon-950 focus:outline-none focus:border-copper-600 placeholder:text-stone-400"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-copper-400 mb-1 font-bold">
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500 mb-1.5">
                         Email Address *
                       </label>
                       <input
@@ -154,13 +140,13 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
                         placeholder="jane@example.com"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-copper-400 placeholder:text-stone-500 transition-colors"
+                        className="w-full px-3.5 py-2.5 bg-limestone-100 border border-carbon-950/15 text-sm text-carbon-950 focus:outline-none focus:border-copper-600 placeholder:text-stone-400"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-copper-400 mb-1 font-bold">
-                        Property Address & ZIP *
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500 mb-1.5">
+                        Property Address &amp; ZIP *
                       </label>
                       <input
                         type="text"
@@ -168,32 +154,34 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
                         placeholder="Street, City, ZIP"
                         value={formData.address}
                         onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-copper-400 placeholder:text-stone-500 transition-colors"
+                        className="w-full px-3.5 py-2.5 bg-limestone-100 border border-carbon-950/15 text-sm text-carbon-950 focus:outline-none focus:border-copper-600 placeholder:text-stone-400"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-copper-400 mb-1 font-bold">
-                      Service Inquired
+                    <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500 mb-1.5">
+                      Requested Scope
                     </label>
                     <input
                       type="text"
                       value={formData.service}
                       onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-copper-400 transition-colors"
+                      className="w-full px-3.5 py-2.5 bg-limestone-100 border border-carbon-950/15 text-sm text-carbon-950 focus:outline-none focus:border-copper-600"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-copper-400 mb-1 font-bold">
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500 mb-1.5">
                         Preferred Window
                       </label>
                       <select
                         value={formData.preferredWindow}
-                        onChange={(e) => setFormData({ ...formData, preferredWindow: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-copper-400 cursor-pointer"
+                        onChange={(e) =>
+                          setFormData({ ...formData, preferredWindow: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 bg-limestone-100 border border-carbon-950/15 text-sm text-carbon-950 focus:outline-none focus:border-copper-600 cursor-pointer"
                       >
                         <option value="Morning (8 AM – 12 PM)">Morning (8 AM – 12 PM)</option>
                         <option value="Afternoon (12 PM – 4 PM)">Afternoon (12 PM – 4 PM)</option>
@@ -203,41 +191,39 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-copper-400 mb-1 font-bold">
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500 mb-1.5">
                         Urgency
                       </label>
                       <select
                         value={formData.urgency}
                         onChange={(e) => setFormData({ ...formData, urgency: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-copper-400 cursor-pointer"
+                        className="w-full px-3.5 py-2.5 bg-limestone-100 border border-carbon-950/15 text-sm text-carbon-950 focus:outline-none focus:border-copper-600 cursor-pointer"
                       >
-                        <option value="Standard Scheduling (Next 1–3 Days)">Standard (Next 1–3 Days)</option>
-                        <option value="Emergency Storm Tarping Needed">Emergency Storm Tarping Needed</option>
-                        <option value="Planning for Future Project">Planning for Future Project</option>
+                        <option value="Standard Scheduling (1–3 Days)">
+                          Standard (1–3 Days)
+                        </option>
+                        <option value="Emergency Storm Tarping">
+                          Emergency Storm Tarping
+                        </option>
+                        <option value="Architectural Planning">Architectural Planning</option>
                       </select>
                     </div>
                   </div>
 
-                  <div className="pt-2">
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-full py-3.5 bg-copper-500 hover:bg-copper-400 text-carbon-950 font-sans font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-98 disabled:opacity-50"
-                    >
-                      {isSubmitting ? (
-                        <span>Registering Coordinates...</span>
-                      ) : (
-                        <>
-                          <span>Confirm Free Inspection Booking</span>
-                          <ArrowRight className="w-4 h-4 text-carbon-950" />
-                        </>
-                      )}
-                    </button>
-                  </div>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full py-3.5 mt-2 bg-carbon-950 hover:bg-copper-600 text-white font-display font-semibold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <span>
+                      {isSubmitting ? 'Confirming Schedule...' : 'Confirm Assessment Booking'}
+                    </span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </button>
 
-                  <div className="text-center text-[10px] font-mono text-stone-400">
-                    100% Free • Comprehensive 4K Aerial Drone Flight Included
-                  </div>
+                  <p className="text-center text-[11px] font-mono text-stone-500">
+                    Complimentary 4K aerial scan and written inspection summary included.
+                  </p>
                 </form>
               )}
             </div>

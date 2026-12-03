@@ -1,206 +1,182 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Layers, CheckCircle2, Crosshair, Eye, ShieldCheck, Cpu } from 'lucide-react';
 
 export default function SectionCraft() {
   const [activeAnnotation, setActiveAnnotation] = useState(0);
-  const [isBlueprintMode, setIsBlueprintMode] = useState(false);
+
+  const uspPillars = [
+    {
+      code: '01',
+      title: '4K Thermal Twin',
+      desc: 'Drone + infrared scan before tear-off.',
+    },
+    {
+      code: '02',
+      title: '20 oz. Copper Valleys',
+      desc: 'Hand-braked, zero exposed fasteners.',
+    },
+    {
+      code: '03',
+      title: '100% W2 Artisans',
+      desc: 'Salaried crews, zero subcontractors.',
+    },
+    {
+      code: '04',
+      title: '50-Yr Non-Prorated',
+      desc: 'Transferable Golden Pledge® coverage.',
+    },
+  ];
 
   const annotations = [
     {
-      id: 'valley',
-      coord: { top: '38%', left: '26%' },
-      tag: '01 // COPPER VALLEY CHANNEL',
-      title: 'Aged Copper Valley Flashing',
-      detail: '20-ounce cold-rolled copper sheets hand-braked into valleys. Resists expansion fatigue and eliminates leak points where dual roof slopes shed torrential water.',
-      spec: '20 oz. ASTM B370 Architectural Copper',
-      blueprint: 'WATER CONVERGENCE: 180 GPM // ZERO EXPOSED FASTENERS'
+      code: '01',
+      coord: { top: '52%', left: '50%' },
+      tag: '20 oz. Hand-Braked Copper Valley',
+      detail: 'Cold-rolled open W-valleys eliminate exposed fasteners in high-volume water channels.',
+      spec: 'ASTM B370 Copper · Zero Exposed Nails',
     },
     {
-      id: 'nailing',
-      coord: { top: '56%', left: '52%' },
-      tag: '02 // FASTENER CALIBRATION',
-      title: '6-Nail Mechanical Hurricane Schedule',
-      detail: 'Every individual architectural shingle is mechanically anchored with six hot-dipped galvanized ring-shank nails driven flush through the reinforced nailing strip.',
-      spec: '130 MPH Wind Warranty Fastener Pattern',
-      blueprint: 'DEPTH TOLERANCE: ±0.06" // 300% SHEAR TENSILE RESISTANCE'
+      code: '02',
+      coord: { top: '48%', left: '24%' },
+      tag: '6-Nail Hurricane Fastening',
+      detail: 'Six hot-dipped ring-shank nails per shingle driven flush to ±0.06" depth tolerance.',
+      spec: '130 MPH Uplift Certified',
     },
     {
-      id: 'decking',
-      coord: { top: '22%', left: '68%' },
-      tag: '03 // SUBSTRATE INTEGRITY',
-      title: 'Solid 5/8" CDX Exterior Decking',
-      detail: 'We never shingle over rotted, warped, or spongy plywood. Every sheet is walked, load-tested, and re-fastened with 8d spiral nails before underlayment application.',
-      spec: 'APA Rated 5-Ply Exterior Fir CDX',
-      blueprint: 'LIVE LOAD: 50 PSF // MAXIMUM DEFLECTION L/240'
+      code: '03',
+      coord: { top: '38%', left: '78%' },
+      tag: 'Counter-Flashed Limestone Rake',
+      detail: 'Hand-soldered stepped copper flashing sheds water cleanly off masonry walls.',
+      spec: 'Custom Brake-Formed Apron',
     },
     {
-      id: 'ridge',
-      coord: { top: '15%', left: '42%' },
-      tag: '04 // CONTINUOUS EXHAUST',
-      title: 'High-Profile Ridge Cap Ventilation',
-      detail: 'Sculpted architectural ridge caps installed over an external-baffle ventilation core. Exhausts 140°F attic heat to prevent premature shingle blistering from beneath.',
-      spec: '18 sq. in. Net Free Airflow / Linear Foot',
-      blueprint: 'THERMAL RESIDENTIAL VENTILATION // 1:300 NFA CODE STANDARD'
-    }
+      code: '04',
+      coord: { top: '30%', left: '34%' },
+      tag: 'Continuous Ridge Exhaust',
+      detail: 'External-baffle ridge ventilation vents summer attic heat and protects decking.',
+      spec: '18 sq. in. NFA / Linear Foot',
+    },
   ];
 
+  const active = annotations[activeAnnotation];
+
   return (
-    <section id="craft" className="py-24 sm:py-32 bg-carbon-950 text-chalk relative overflow-hidden border-t border-carbon-800">
-      <div className="max-w-site mx-auto px-4 sm:px-8">
-        
-        {/* Editorial Top Headline Statement */}
-        <motion.div 
-          initial={{ opacity: 0, y: 28 }}
+    <section
+      id="craft"
+      className="py-16 sm:py-24 bg-white text-carbon-950 border-t border-carbon-950/10"
+    >
+      <div className="max-w-site mx-auto px-5 sm:px-10">
+        {/* Unique Selling Point Strip */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16 pb-12 border-b border-carbon-800"
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.45 }}
+          className="grid grid-cols-2 lg:grid-cols-4 border border-carbon-950/12 divide-x divide-y lg:divide-y-0 divide-carbon-950/12 bg-limestone-100 mb-14"
         >
-          <div className="lg:col-span-8">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-carbon-900 border border-copper-500/50 text-[10px] font-mono tracking-widest text-copper-300 font-bold uppercase mb-4 shadow-copper-glow">
-              <Cpu className="w-3.5 h-3.5 text-copper-400" />
-              <span>SECTION 02 // FORENSIC CRAFTSMANSHIP</span>
+          {uspPillars.map((item) => (
+            <div key={item.code} className="p-5 sm:p-6">
+              <span className="text-[10px] font-mono font-medium text-copper-600 tracking-[0.18em] block mb-1.5 tabular-nums">
+                USP {item.code}
+              </span>
+              <div className="font-display font-bold text-base sm:text-lg text-carbon-950 tracking-[-0.02em]">
+                {item.title}
+              </div>
+              <p className="text-xs text-carbon-600 mt-1">{item.desc}</p>
             </div>
-            <h2 className="font-serif italic font-normal text-5xl sm:text-7xl lg:text-8xl text-white leading-[0.98] tracking-tight">
-              Precision lives <br />
-              <span className="font-sans font-black not-italic text-white">in the details.</span>
+          ))}
+        </motion.div>
+
+        {/* Compact Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 mb-8 border-b border-carbon-950/12">
+          <div>
+            <span className="text-[11px] font-mono font-medium uppercase tracking-[0.2em] text-copper-600 block mb-2.5">
+              01 · Anatomy of Craft
+            </span>
+            <h2 className="font-display font-bold text-3xl sm:text-5xl text-carbon-950 leading-[1.06] tracking-[-0.03em]">
+              Engineered <span className="text-copper-600">beneath the plane.</span>
             </h2>
           </div>
 
-          <div className="max-w-md space-y-4">
-            <p className="text-sm sm:text-base text-stone-300 leading-relaxed font-sans">
-              True architectural longevity is measured by what remains invisible beneath the finished shingle course. Every flashing transition, fastener angle, and waterproof boundary is executed with surgical rigor.
-            </p>
+          <p className="text-sm text-carbon-700 max-w-sm">
+            Tap any numbered pinpoint to inspect our standard metalwork and fastening tolerances.
+          </p>
+        </div>
 
-            {/* Blueprint / Inspection Mode Toggle */}
-            <div className="pt-2">
-              <button
-                onClick={() => setIsBlueprintMode(!isBlueprintMode)}
-                className={`px-4 py-2 border text-xs font-mono uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all ${
-                  isBlueprintMode 
-                    ? 'bg-cyan-950 border-cyan-400 text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.3)]'
-                    : 'bg-carbon-900 border-copper-500/60 text-copper-300 hover:bg-carbon-850'
-                }`}
-              >
-                <Crosshair className="w-3.5 h-3.5 animate-pulse" />
-                <span>{isBlueprintMode ? 'Disable Blueprint Schematic' : 'Enable Blueprint X-Ray Mode'}</span>
-              </button>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Oversized Full-Width Photographic Craft Feature with Fine Technical Annotations */}
-        <div className="relative w-full rounded-none overflow-hidden bg-carbon-950 border border-carbon-800 shadow-obsidian-lg">
-          
-          {/* Main Craftsmanship Photograph */}
-          <div className="relative h-[480px] sm:h-[620px] lg:h-[720px] w-full overflow-hidden">
+        {/* Detail Plate */}
+        <div className="bg-limestone-100 border border-carbon-950/12 shadow-editorial overflow-hidden">
+          <div className="relative h-[320px] sm:h-[420px] lg:h-[480px] w-full overflow-hidden bg-carbon-950">
             <img
-              src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1800&q=85"
-              alt="Architectural Roofing Craftsmanship"
-              className={`w-full h-full object-cover object-center filter transition-all duration-700 ${
-                isBlueprintMode 
-                  ? 'contrast-[1.3] brightness-75 invert hue-rotate-180' 
-                  : 'contrast-[1.08] brightness-90'
-              }`}
+              src="/images/craft-detail.jpg"
+              alt="Charcoal Class 4 shingles meeting oxidized copper valley flashing and limestone masonry"
+              className="w-full h-full object-cover object-center"
             />
-            
-            {/* Blueprint Schematic Grid Overlay when Active */}
-            {isBlueprintMode && (
-              <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(34,211,238,0.15)_1px,transparent_1px),linear-gradient(to_bottom,rgba(34,211,238,0.15)_1px,transparent_1px)] bg-[size:3rem_3rem] pointer-events-none animate-in fade-in duration-500" />
-            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/35 via-transparent to-transparent pointer-events-none" />
 
-            <div className="absolute inset-0 bg-carbon-950/20 pointer-events-none" />
-
-            {/* Interactive Technical Pinpoint Markers */}
             {annotations.map((ann, idx) => {
               const isActive = activeAnnotation === idx;
               return (
-                <div
-                  key={ann.id}
+                <button
+                  key={ann.code}
+                  onClick={() => setActiveAnnotation(idx)}
                   style={{ top: ann.coord.top, left: ann.coord.left }}
-                  className="absolute z-20 -translate-x-1/2 -translate-y-1/2 group"
+                  aria-label={ann.tag}
+                  className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-all duration-200 cursor-pointer border ${
+                    isActive
+                      ? 'bg-copper-400 text-carbon-950 border-white scale-110 shadow-obsidian-lg'
+                      : 'bg-carbon-950/90 text-white border-white/70 hover:bg-copper-400 hover:text-carbon-950'
+                  }`}
                 >
-                  <button
-                    onClick={() => setActiveAnnotation(idx)}
-                    className="relative flex items-center justify-center cursor-pointer focus:outline-none"
-                    aria-label={ann.title}
-                  >
-                    <span className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all ${
-                      isActive 
-                        ? 'border-copper-400 bg-carbon-950 text-copper-400 scale-125 shadow-copper-glow ring-2 ring-copper-400/50' 
-                        : isBlueprintMode
-                          ? 'border-cyan-400 bg-carbon-950 text-cyan-300 hover:scale-110'
-                          : 'border-chalk/80 bg-carbon-950/80 text-chalk hover:border-copper-400 hover:scale-110 backdrop-blur-sm'
-                    }`}>
-                      <span className="font-mono text-[10px] font-bold">0{idx + 1}</span>
-                    </span>
-                    <span className="absolute -inset-2 rounded-full border border-copper-400/40 animate-ping pointer-events-none" />
-                  </button>
-                </div>
+                  {ann.code}
+                </button>
               );
             })}
-
-            {/* Blueprint Live Telemetry Floating Pill */}
-            {isBlueprintMode && (
-              <div className="absolute top-6 left-6 z-20 px-3.5 py-2 bg-carbon-950/90 border border-cyan-500/50 text-cyan-300 font-mono text-[11px] shadow-lg backdrop-blur-md">
-                <span>CAD SCHEMATIC ACTIVE // TOLERANCE ±0.06"</span>
-              </div>
-            )}
           </div>
 
-          {/* Bottom Technical Annotation Ribbon with Smooth Transition */}
-          <div className="bg-carbon-900 border-t border-carbon-800 p-6 sm:p-8 text-chalk">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              <div className="lg:col-span-9 min-h-[90px] flex items-center">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeAnnotation}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -12 }}
-                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                    className="grid grid-cols-1 lg:grid-cols-9 gap-6 items-center w-full"
-                  >
-                    <div className="lg:col-span-4">
-                      <span className="text-[10px] font-mono text-copper-400 uppercase tracking-widest block mb-1 font-bold">
-                        {annotations[activeAnnotation].tag}
-                      </span>
-                      <h3 className="font-sans font-bold text-lg sm:text-xl text-white">
-                        {annotations[activeAnnotation].title}
-                      </h3>
-                      <span className="text-[11px] font-mono text-stone-400 mt-1 block">
-                        {isBlueprintMode ? annotations[activeAnnotation].blueprint : annotations[activeAnnotation].spec}
-                      </span>
-                    </div>
+          {/* Concise Spec Ribbon */}
+          <div className="p-5 sm:p-7 bg-white border-t border-carbon-950/10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="flex-1 min-h-[60px] flex items-center">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={active.code}
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 w-full"
+                >
+                  <div className="shrink-0">
+                    <span className="text-[10px] font-mono font-medium uppercase tracking-[0.18em] text-copper-600 block">
+                      {active.spec}
+                    </span>
+                    <h3 className="font-display font-bold text-lg sm:text-xl text-carbon-950 tracking-[-0.02em]">
+                      {active.tag}
+                    </h3>
+                  </div>
+                  <p className="text-xs sm:text-sm text-carbon-700 sm:border-l border-carbon-950/10 sm:pl-8">
+                    {active.detail}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
-                    <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-carbon-800 lg:pl-6 pt-4 lg:pt-0">
-                      <p className="text-xs sm:text-sm text-stone-200 font-sans leading-relaxed">
-                        {annotations[activeAnnotation].detail}
-                      </p>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-
-              <div className="lg:col-span-3 flex items-center justify-end gap-2 border-t lg:border-t-0 border-carbon-800 pt-4 lg:pt-0">
-                <div className="flex gap-1.5">
-                  {annotations.map((_, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setActiveAnnotation(idx)}
-                      className={`h-1.5 transition-all cursor-pointer ${
-                        activeAnnotation === idx ? 'w-8 bg-copper-400' : 'w-3 bg-carbon-700 hover:bg-stone-500'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {annotations.map((ann, idx) => (
+                <button
+                  key={ann.code}
+                  onClick={() => setActiveAnnotation(idx)}
+                  className={`px-3 py-1.5 font-mono text-[11px] font-medium tabular-nums border transition-colors cursor-pointer ${
+                    activeAnnotation === idx
+                      ? 'bg-carbon-950 text-white border-carbon-950'
+                      : 'bg-transparent text-stone-500 border-carbon-950/15 hover:border-carbon-950/40'
+                  }`}
+                >
+                  {ann.code}
+                </button>
+              ))}
             </div>
           </div>
-
         </div>
-
       </div>
     </section>
   );

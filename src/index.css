@@ -7,7 +7,7 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-tap-highlight-color: transparent;
   }
-  
+
   html.lenis, html.lenis body {
     height: auto;
   }
@@ -25,56 +25,46 @@
   }
 
   body {
-    background-color: #EAE7DF;
-    color: #252B2C;
+    background-color: #FFFFFF;
+    color: #0E1113;
     overflow-x: hidden;
   }
 
   ::selection {
-    background-color: #A66E4E;
-    color: #F8F7F3;
+    background-color: #E59A3C;
+    color: #0C0E10;
   }
 }
 
-/* Custom architectural minimalist scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #EAE7DF;
+  background: #F4F5F6;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #AAA99C;
-  border-radius: 4px;
-  border: 2px solid #EAE7DF;
+  background: #B2B7B0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #A66E4E;
+  background: #C9711E;
 }
 
-/* Hairline borders */
-.border-hairline {
-  border-color: rgba(37, 43, 44, 0.12);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-.border-hairline-dark {
-  border-color: rgba(248, 247, 243, 0.12);
-}
-
-.border-hairline-stone {
-  border-color: rgba(170, 169, 156, 0.35);
-}
-
-/* Editorial typography balance */
 .text-balance {
   text-wrap: balance;
 }
 
-/* Architectural technical line */
-.technical-line {
-  height: 1px;
-  background: linear-gradient(90deg, rgba(166, 110, 78, 0.6) 0%, rgba(170, 169, 156, 0.3) 100%);
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

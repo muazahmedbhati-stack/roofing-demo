@@ -8,77 +8,60 @@ export default {
     extend: {
       colors: {
         limestone: {
-          50: '#F5F3ED',
-          100: '#EFECE4',
-          200: '#EAE7DF', // Primary Editorial Surface
-          300: '#DED9CE',
-          400: '#CFC8BA',
-          500: '#BFB6A4',
+          50: '#FFFFFF',
+          100: '#F7F7F6',
+          200: '#F1F2F0',
+          300: '#E5E7E4',
+          400: '#D1D4CF',
+          500: '#B2B7B0',
         },
         carbon: {
-          950: '#0B0E0F', // Obsidian Black
-          900: '#121617', // Deep Slate Obsidian
-          850: '#181D1F', // Elevated Dark Surface
-          800: '#202628', // Primary Charcoal
-          700: '#2D3538',
-          600: '#3E494D',
-          500: '#535E61',
+          950: '#0C0E10',
+          900: '#13161A',
+          850: '#1A1E23',
+          800: '#242930',
+          700: '#353C44',
+          600: '#4B535D',
+          500: '#68717C',
         },
         copper: {
-          50: '#FBF5F1',
-          100: '#F4E8DF',
-          200: '#E5C5B0',
-          300: '#D5A282',
-          400: '#C88256', // Radiant Copper
-          500: '#B86B3D', // Oxidized Copper
-          600: '#9E552D',
-          700: '#7F401E',
-          glow: '#D97736',
+          50: '#FFF8EE',
+          100: '#FDECD2',
+          200: '#F8CE8D',
+          300: '#F1B052',
+          400: '#E59A3C',
+          500: '#C9711E',
+          600: '#B25712',
+          700: '#8C410D',
         },
         stone: {
-          100: '#ECEBE7',
-          200: '#D8D6CE',
-          300: '#C2C0B5',
-          400: '#AAA99C', // Weathered Stone (Architectural Metadata)
-          500: '#8E8D7F',
-          600: '#737264',
+          100: '#F4F5F6',
+          200: '#E2E4E7',
+          300: '#C5C9CE',
+          400: '#9BA2AA',
+          500: '#646C75',
+          600: '#454C54',
         },
         chalk: {
-          DEFAULT: '#F8F7F3', // Chalk (High-contrast pure surface)
+          DEFAULT: '#FFFFFF',
           100: '#FFFFFF',
-          200: '#F8F7F3',
-          300: '#F0EFE9',
+          200: '#FAFBFB',
+          300: '#F2F3F4',
         }
       },
       fontFamily: {
-        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
-        sans: ['"Manrope"', 'system-ui', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        sans: ['"Inter"', 'system-ui', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'monospace'],
       },
       maxWidth: {
-        'site': '1380px',
+        'site': '1360px',
       },
       boxShadow: {
-        'editorial': '0 30px 60px -20px rgba(37, 43, 44, 0.08), 0 0 1px 1px rgba(37, 43, 44, 0.04)',
-        'fine': '0 10px 30px -10px rgba(37, 43, 44, 0.06)',
-        'copper-glow': '0 0 35px -5px rgba(184, 107, 61, 0.45)',
-        'obsidian-lg': '0 25px 60px -15px rgba(0, 0, 0, 0.85)',
+        'editorial': '0 20px 44px -16px rgba(12, 14, 16, 0.08), 0 0 0 1px rgba(12, 14, 16, 0.06)',
+        'fine': '0 10px 26px -10px rgba(12, 14, 16, 0.06)',
+        'obsidian-lg': '0 28px 64px -20px rgba(0, 0, 0, 0.5)',
       },
-      animation: {
-        'marquee': 'marquee 35s linear infinite',
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'scan': 'scan 4s ease-in-out infinite',
-      },
-      keyframes: {
-        marquee: {
-          '0%': { transform: 'translateX(0%)' },
-          '100%': { transform: 'translateX(-50%)' },
-        },
-        scan: {
-          '0%, 100%': { top: '0%' },
-          '50%': { top: '100%' },
-        }
-      }
     },
   },
   plugins: [],
