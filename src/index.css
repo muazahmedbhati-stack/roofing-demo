@@ -37,7 +37,7 @@
 }
 
 ::-webkit-scrollbar {
-  width: 7px;
+  width: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -67,4 +67,45 @@
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Precision Architectural Range Input */
+.copper-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  outline: none;
+}
+
+.copper-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: #E59A3C;
+  border: 2px solid #0C0E10;
+  box-shadow: 0 0 0 1px rgba(229, 154, 60, 0.5), 0 4px 12px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+}
+
+.copper-range::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+  background: #F1B052;
+}
+
+.copper-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  background: #E59A3C;
+  border: 2px solid #0C0E10;
+  box-shadow: 0 0 0 1px rgba(229, 154, 60, 0.5), 0 4px 12px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+}
+
+.copper-range::-moz-range-thumb:hover {
+  transform: scale(1.14);
+  background: #F1B052;
 }

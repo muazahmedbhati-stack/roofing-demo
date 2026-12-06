@@ -13,18 +13,25 @@ export default function CookieConsent({ isOpenExternal, onCloseExternal }) {
     marketing: false,
   });
 
+  // Appear gently only after visitor scrolls past hero, keeping first-fold completely clean
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) {
-        const timer = setTimeout(() => setVisible(true), 1200);
-        return () => clearTimeout(timer);
-      } else {
+      if (saved) {
         setPrefs(JSON.parse(saved));
+        return;
       }
-    } catch {
-      setVisible(true);
-    }
+    } catch {}
+
+    const onScroll = () => {
+      if (window.scrollY > 450) {
+        setVisible(true);
+        window.removeEventListener('scroll', onScroll);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
@@ -53,7 +60,7 @@ export default function CookieConsent({ isOpenExternal, onCloseExternal }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[400px] z-50 bg-carbon-950 text-white border border-white/15 p-5 shadow-obsidian-lg"
+          className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[400px] z-50 bg-carbon-950/95 backdrop-blur-md text-white border border-white/15 p-5 shadow-obsidian-lg"
         >
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="flex items-center gap-2">

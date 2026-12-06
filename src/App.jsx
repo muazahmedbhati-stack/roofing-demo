@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { MotionConfig } from 'framer-motion';
+import React, { useState, useEffect, useMemo } from 'react';
+import { MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
 import Lenis from 'lenis';
 import Header from './components/Header';
 import HeroAssembly from './components/HeroAssembly';
@@ -12,12 +12,28 @@ import SectionEstimate from './components/SectionEstimate';
 import Footer from './components/Footer';
 import EstimateModal from './components/EstimateModal';
 import CookieConsent from './components/CookieConsent';
+import { REGIONS, getSiteBrandConfig } from './config/siteConfig';
 
 export default function App() {
+  const siteBrand = useMemo(() => getSiteBrandConfig(), []);
+  const [regionKey, setRegionKey] = useState(siteBrand.initialRegion);
   const [isEstimateModalOpen, setIsEstimateModalOpen] = useState(false);
   const [isCookieModalOpen, setIsCookieModalOpen] = useState(false);
   const [initialService, setInitialService] = useState('');
   const [lenis, setLenis] = useState(null);
+
+  const region = REGIONS[regionKey] || REGIONS.us;
+
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  useEffect(() => {
+    document.title = `${siteBrand.brand} — Architectural Roofing & Copperwork | ${siteBrand.city}`;
+  }, [siteBrand]);
 
   useEffect(() => {
     const lenisInstance = new Lenis({
@@ -70,33 +86,58 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-white text-carbon-950 font-sans">
-      <Header onOpenEstimate={handleOpenEstimate} />
+        {/* Global Scroll Progress Rail */}
+        <motion.div
+          style={{ scaleX }}
+          className="fixed top-0 left-0 right-0 h-[2px] bg-copper-400 origin-left z-[60] pointer-events-none"
+        />
 
-      <main>
-        <HeroAssembly onOpenEstimate={handleOpenEstimate} lenisInstance={lenis} />
-        <SectionCraft />
-        <SectionMaterials onOpenEstimate={handleOpenEstimate} />
-        <SectionProjects onOpenEstimate={handleOpenEstimate} />
-        <SectionProcess onOpenEstimate={handleOpenEstimate} />
-        <SectionFaq onOpenEstimate={handleOpenEstimate} />
-        <SectionEstimate />
-      </main>
+        <Header
+          onOpenEstimate={handleOpenEstimate}
+          siteBrand={siteBrand}
+          regionKey={regionKey}
+          onChangeRegion={setRegionKey}
+        />
 
-      <Footer
-        onOpenEstimate={handleOpenEstimate}
-        onOpenCookies={() => setIsCookieModalOpen(true)}
-      />
+        <main>
+          <HeroAssembly
+            onOpenEstimate={handleOpenEstimate}
+            lenisInstance={lenis}
+            siteBrand={siteBrand}
+          />
+          <SectionCraft />
+          <SectionMaterials
+            onOpenEstimate={handleOpenEstimate}
+            region={region}
+            regionKey={regionKey}
+            onChangeRegion={setRegionKey}
+          />
+          <SectionProjects onOpenEstimate={handleOpenEstimate} />
+          <SectionProcess onOpenEstimate={handleOpenEstimate} />
+          <SectionFaq onOpenEstimate={handleOpenEstimate} region={region} />
+          <SectionEstimate siteBrand={siteBrand} region={region} />
+        </main>
 
-      <EstimateModal
-        isOpen={isEstimateModalOpen}
-        onClose={() => setIsEstimateModalOpen(false)}
-        initialService={initialService}
-      />
+        <Footer
+          onOpenEstimate={handleOpenEstimate}
+          onOpenCookies={() => setIsCookieModalOpen(true)}
+          siteBrand={siteBrand}
+          regionKey={regionKey}
+          onChangeRegion={setRegionKey}
+        />
 
-      <CookieConsent
-        isOpenExternal={isCookieModalOpen}
-        onCloseExternal={() => setIsCookieModalOpen(false)}
-      />
+        <EstimateModal
+          isOpen={isEstimateModalOpen}
+          onClose={() => setIsEstimateModalOpen(false)}
+          initialService={initialService}
+          siteBrand={siteBrand}
+          region={region}
+        />
+
+        <CookieConsent
+          isOpenExternal={isCookieModalOpen}
+          onCloseExternal={() => setIsCookieModalOpen(false)}
+        />
       </div>
     </MotionConfig>
   );

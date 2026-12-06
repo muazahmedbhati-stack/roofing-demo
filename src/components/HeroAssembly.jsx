@@ -11,7 +11,7 @@ const PHASES = [
     code: '01',
     label: 'CDX Decking',
     pct: 0.04,
-    eyebrow: 'Dallas–Fort Worth · 50-Year Architectural Roofs',
+    eyebrowPrefix: '50-Year Architectural Roofs',
     title: 'Architecture built',
     highlight: 'from the roof down.',
     description: '4K Thermal Twin before tear-off. Hand-braked copper & Class 4 protection in 48 hours.',
@@ -31,7 +31,7 @@ const PHASES = [
     pct: 0.56,
     eyebrow: 'Layer 03 · 130 MPH Uplift',
     title: 'Engineered for',
-    highlight: 'Texas hailstorms.',
+    highlight: 'extreme hail & wind.',
     description: 'UL 2218 Class 4 impact shingles secured on a 6-nail ring-shank schedule.',
   },
   {
@@ -62,7 +62,7 @@ function getPhaseForProgress(progress) {
   return 4;
 }
 
-export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
+export default function HeroAssembly({ onOpenEstimate, lenisInstance, siteBrand }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const ctxRef = useRef(null);
@@ -70,6 +70,10 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
   const framesRef = useRef(new Array(TOTAL_FRAMES).fill(null));
   const lastDrawnFloatRef = useRef(-1);
   const isVisibleRef = useRef(true);
+
+  const progressLineRef = useRef(null);
+  const frameCounterRef = useRef(null);
+  const scrollCueRef = useRef(null);
 
   const progressRef = useRef(0);
   const targetFrameRef = useRef(0);
@@ -104,7 +108,7 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
       offsetY = 0;
     }
 
-    const rect = { offsetX, offsetY, drawWidth, drawHeight };
+    const rect = { offsetX, offsetY, drawWidth, drawHeight, canvasWidth: width, canvasHeight: height };
     coverRectRef.current = rect;
     return rect;
   }, []);
@@ -121,6 +125,20 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
       }
     }
     return null;
+  }, []);
+
+  const syncHudTelemetry = useCallback((frameFloat) => {
+    const progress = Math.max(0, Math.min(1, frameFloat / (TOTAL_FRAMES - 1)));
+    if (progressLineRef.current) {
+      progressLineRef.current.style.transform = `scaleX(${Math.max(0.02, progress)})`;
+    }
+    if (frameCounterRef.current) {
+      const idx = Math.min(TOTAL_FRAMES, Math.max(1, Math.round(frameFloat) + 1));
+      frameCounterRef.current.textContent = `${String(idx).padStart(2, '0')} / ${TOTAL_FRAMES}`;
+    }
+    if (scrollCueRef.current) {
+      scrollCueRef.current.style.opacity = progress > 0.04 ? '0' : '1';
+    }
   }, []);
 
   const drawBlendedFrame = useCallback(
@@ -145,19 +163,29 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
         );
       if (!rect) return;
 
+      // Subtle architectural camera pull-back (1.03 -> 1.00) across the 94-frame assembly
+      const t = clampedFloat / (TOTAL_FRAMES - 1);
+      const zoom = 1.03 - 0.03 * t;
+      const zWidth = rect.drawWidth * zoom;
+      const zHeight = rect.drawHeight * zoom;
+      const zX = rect.offsetX - (zWidth - rect.drawWidth) / 2;
+      const zY = rect.offsetY - (zHeight - rect.drawHeight) / 2;
+
       ctx.globalAlpha = 1;
-      ctx.drawImage(baseFrame, rect.offsetX, rect.offsetY, rect.drawWidth, rect.drawHeight);
+      ctx.drawImage(baseFrame, zX, zY, zWidth, zHeight);
 
       if (frac > 0.008 && idx1 !== idx0) {
         const nextFrame = framesRef.current[idx1];
         if (nextFrame) {
           ctx.globalAlpha = frac;
-          ctx.drawImage(nextFrame, rect.offsetX, rect.offsetY, rect.drawWidth, rect.drawHeight);
+          ctx.drawImage(nextFrame, zX, zY, zWidth, zHeight);
           ctx.globalAlpha = 1;
         }
       }
+
+      syncHudTelemetry(clampedFloat);
     },
-    [computeCoverRect, findNearestLoadedFrame]
+    [computeCoverRect, findNearestLoadedFrame, syncHudTelemetry]
   );
 
   // Progressive keyframe-first preloading with bounded concurrency and ImageBitmap decode
@@ -218,11 +246,9 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
       });
 
     const loadAllFrames = async () => {
-      // Load frame 0 immediately for instant first paint
       await loadFrame(0);
       if (isCancelled) return;
 
-      // Build prioritized order: stride-4 keyframes first, then fill in-between frames
       const queue = [];
       const seen = new Set([0]);
       for (let i = 4; i < TOTAL_FRAMES; i += 4) {
@@ -285,7 +311,7 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
     return () => window.removeEventListener('resize', handleResize);
   }, [drawBlendedFrame]);
 
-  // Pause canvas loop when hero is completely scrolled out of view
+  // Pause canvas loop when hero is scrolled out of view
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -329,7 +355,7 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
     return () => window.removeEventListener('scroll', updateProgress);
   }, [lenisInstance]);
 
-  // Unified delta-time normalized 60/120fps render loop (handles both scroll damping and auto-play)
+  // Unified delta-time normalized 60/120fps render loop
   useEffect(() => {
     let animId;
     let lastTime = performance.now();
@@ -345,7 +371,6 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
           progressRef.current = nextProgress;
           targetFrameRef.current = nextProgress * (TOTAL_FRAMES - 1);
 
-          // Smooth wrap-around when looping back to frame 0
           if (targetFrameRef.current < currentFrameRef.current - TOTAL_FRAMES * 0.5) {
             currentFrameRef.current = targetFrameRef.current;
           } else {
@@ -378,6 +403,17 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
     return () => cancelAnimationFrame(animId);
   }, [drawBlendedFrame]);
 
+  const toggleAutoPlay = () => {
+    setIsPlayingAuto((prev) => {
+      const next = !prev;
+      if (next && progressRef.current >= 0.96) {
+        progressRef.current = 0;
+        targetFrameRef.current = 0;
+      }
+      return next;
+    });
+  };
+
   const seekToStage = (progress) => {
     setIsPlayingAuto(false);
     isPlayingAutoRef.current = false;
@@ -394,6 +430,8 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
   };
 
   const active = PHASES[currentPhase];
+  const activeEyebrow =
+    currentPhase === 0 ? `${siteBrand.city} · ${active.eyebrowPrefix}` : active.eyebrow;
 
   return (
     <section
@@ -408,13 +446,22 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
             ref={canvasRef}
             className="w-full h-full object-cover object-center will-change-transform"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-carbon-950/65 via-carbon-950/25 to-transparent w-full lg:w-1/2 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-carbon-950/75 via-carbon-950/35 to-carbon-950/15 w-full pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/60 via-transparent to-carbon-950/25 pointer-events-none" />
+        </div>
+
+        {/* Architectural Viewport Reticle Hairlines */}
+        <div className="pointer-events-none absolute inset-x-5 sm:inset-x-10 top-24 bottom-8 z-10 hidden sm:block">
+          <span className="absolute top-0 left-0 w-3 h-3 border-t border-l border-white/25" />
+          <span className="absolute top-0 right-0 w-3 h-3 border-t border-r border-white/25" />
+          <span className="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-white/25" />
+          <span className="absolute bottom-0 right-0 w-3 h-3 border-b border-r border-white/25" />
         </div>
 
         <div className="relative z-20 pt-20 sm:pt-24" />
 
         {/* Main Content */}
-        <div className="relative z-20 max-w-site mx-auto px-5 sm:px-10 w-full my-auto flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+        <div className="relative z-20 max-w-site mx-auto px-5 sm:px-10 w-full my-auto flex flex-col lg:flex-row lg:items-end justify-between gap-7">
           <div className="max-w-xl">
             <AnimatePresence mode="wait">
               <motion.div
@@ -424,16 +471,16 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
               >
-                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.2em] text-copper-400 mb-4">
-                  {active.eyebrow}
+                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.2em] text-copper-400 mb-3.5 drop-shadow-sm">
+                  {activeEyebrow}
                 </p>
 
-                <h1 className="font-display font-bold text-4xl sm:text-6xl lg:text-[4.25rem] text-white leading-[1.03] tracking-[-0.03em] mb-5">
+                <h1 className="font-display font-bold text-4xl sm:text-6xl lg:text-[4.25rem] text-white leading-[1.03] tracking-[-0.03em] mb-4 drop-shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
                   {active.title} <br />
                   <span className="text-copper-400">{active.highlight}</span>
                 </h1>
 
-                <p className="text-sm sm:text-base text-white/85 font-normal leading-relaxed max-w-md mb-7">
+                <p className="text-sm sm:text-base text-white/90 font-normal leading-relaxed max-w-md mb-6 drop-shadow-sm">
                   {active.description}
                 </p>
               </motion.div>
@@ -442,27 +489,69 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
             <div className="flex flex-wrap items-center gap-3.5">
               <button
                 onClick={() => onOpenEstimate()}
-                className="px-6 py-3.5 bg-copper-400 hover:bg-copper-300 text-carbon-950 font-display font-bold text-xs tracking-wider uppercase transition-colors flex items-center gap-2 cursor-pointer"
+                className="group px-6 py-3.5 bg-copper-400 hover:bg-copper-300 text-carbon-950 font-display font-bold text-xs tracking-wider uppercase transition-colors flex items-center gap-2 cursor-pointer shadow-obsidian-lg"
               >
                 <span>Book Free Drone Audit</span>
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
 
               <a
                 href="#portfolio"
-                className="px-6 py-3.5 border border-white/30 hover:border-white text-white font-display font-semibold text-xs tracking-wider uppercase transition-colors"
+                className="px-6 py-3.5 bg-carbon-950/45 backdrop-blur-sm border border-white/35 hover:border-white text-white font-display font-semibold text-xs tracking-wider uppercase transition-colors"
               >
                 Selected Work
               </a>
             </div>
+
+            {/* Mobile & Tablet Compact 5-Layer Interactive Dock */}
+            <div className="lg:hidden mt-6 bg-carbon-950/80 backdrop-blur-md border border-white/15 p-2.5">
+              <div className="flex items-center justify-between gap-2 mb-2 px-1">
+                <span className="text-[9px] font-mono uppercase tracking-[0.18em] text-white/70">
+                  5-Layer Assembly · {active.label}
+                </span>
+                <button
+                  onClick={toggleAutoPlay}
+                  className="text-copper-400 hover:text-white flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider cursor-pointer"
+                >
+                  {isPlayingAuto ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                  <span>{isPlayingAuto ? 'Pause' : 'Play'}</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-5 gap-1">
+                {PHASES.map((step, idx) => {
+                  const isActive = currentPhase === idx;
+                  return (
+                    <button
+                      key={step.code}
+                      onClick={() => seekToStage(step.pct)}
+                      className={`relative py-2 text-center font-mono text-[11px] tabular-nums transition-colors cursor-pointer ${
+                        isActive ? 'text-carbon-950 font-bold' : 'text-white/75 bg-white/5'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="heroPhaseMobileActive"
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                          className="absolute inset-0 bg-copper-400"
+                        />
+                      )}
+                      <span className="relative z-10">{step.code}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Desktop Layer Selector */}
-          <div className="hidden lg:flex flex-col w-72 bg-carbon-950/80 backdrop-blur-md border border-white/15 p-4">
+          <div className="hidden lg:flex flex-col w-72 bg-carbon-950/85 backdrop-blur-md border border-white/15 p-4 shadow-obsidian-lg">
             <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-white/15 text-[10px] font-mono uppercase tracking-[0.18em] text-white/75">
               <span>5-Layer Build</span>
+              <span ref={frameCounterRef} className="text-white/50 tabular-nums">
+                01 / {TOTAL_FRAMES}
+              </span>
               <button
-                onClick={() => setIsPlayingAuto((prev) => !prev)}
+                onClick={toggleAutoPlay}
                 className="text-copper-400 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors font-medium"
               >
                 {isPlayingAuto ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -502,11 +591,36 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
                 );
               })}
             </div>
+
+            {/* Live Progress Hairline */}
+            <div className="mt-3 pt-2.5 border-t border-white/10">
+              <div className="h-[2px] w-full bg-white/10 overflow-hidden">
+                <div
+                  ref={progressLineRef}
+                  className="h-full w-full bg-copper-400 origin-left"
+                  style={{ transform: 'scaleX(0.02)' }}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Spacer */}
-        <div className="relative z-20 pb-8 sm:pb-12" />
+        {/* Bottom Scroll Cue */}
+        <div className="relative z-20 pb-6 sm:pb-8 flex justify-center">
+          <div
+            ref={scrollCueRef}
+            className="hidden sm:flex flex-col items-center gap-2 transition-opacity duration-500 pointer-events-none"
+          >
+            <span className="text-[9px] font-mono uppercase tracking-[0.24em] text-white/60">
+              Scroll to Assemble
+            </span>
+            <motion.span
+              animate={{ y: [0, 6, 0] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+              className="w-[1px] h-5 bg-gradient-to-b from-copper-400 to-transparent"
+            />
+          </div>
+        </div>
       </div>
     </section>
   );

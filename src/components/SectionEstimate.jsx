@@ -1,24 +1,39 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Check, Lock } from 'lucide-react';
+import { ArrowUpRight, Check, Lock, Copy } from 'lucide-react';
+import { REGIONS, recordAuditLead } from '../config/siteConfig';
 
-export default function SectionEstimate() {
+export default function SectionEstimate({ siteBrand, region = REGIONS.us }) {
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     address: '',
     service: '4K Drone Audit & Estimate',
+    channel: '4K On-Site / Video Audit',
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submittedRecord, setSubmittedRecord] = useState(null);
+  const [copied, setCopied] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-    }, 400);
+    const saved = await recordAuditLead({
+      ...formData,
+      region: region.code,
+      brand: siteBrand?.brand || 'RIDGELINE',
+    });
+    setIsSubmitting(false);
+    setSubmittedRecord(saved);
+  };
+
+  const handleCopySummary = () => {
+    if (!submittedRecord) return;
+    const summary = `Ref: ${submittedRecord.refId} | ${submittedRecord.service} | ${submittedRecord.address} | Contact: ${submittedRecord.phone} (${submittedRecord.channel})`;
+    navigator.clipboard?.writeText(summary).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   return (
@@ -39,20 +54,20 @@ export default function SectionEstimate() {
                 <span className="text-copper-400">4K roof inspection.</span>
               </h2>
               <p className="text-sm text-white/75 leading-relaxed">
-                Receive aerial photos, thermal moisture scans, and an exact line-item quote within 24 hours.
+                Receive aerial photos, thermal moisture scans, and an exact line-item quote within 24 hours—on-site or via international remote architectural review.
               </p>
             </div>
 
             <div className="p-5 bg-carbon-900 border border-white/12 flex items-center justify-between gap-4">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-copper-400 block">
-                  Direct DFW Studio
+                  Direct Studio Desk · {siteBrand?.city || 'Dallas · Fort Worth'}
                 </span>
                 <a
-                  href="tel:2148337663"
+                  href={siteBrand?.phoneHref || 'tel:2148337663'}
                   className="font-display font-bold text-2xl text-white hover:text-copper-400 transition-colors tabular-nums"
                 >
-                  (214) 833-7663
+                  {siteBrand?.phone || '(214) 833-7663'}
                 </a>
               </div>
               <span className="text-[11px] font-mono text-white/60 text-right">
@@ -68,31 +83,47 @@ export default function SectionEstimate() {
                 <Check className="w-3.5 h-3.5 text-copper-400" /> 60-Day Price Lock
               </span>
               <span className="flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-copper-400" /> Texas Lic. #48921
+                <Check className="w-3.5 h-3.5 text-copper-400" /> {region.standard}
               </span>
             </div>
           </div>
 
-          {/* Right Streamlined 4-Field Form */}
+          {/* Right Streamlined Intake Form */}
           <div className="lg:col-span-7 bg-carbon-900 border border-white/15 p-6 sm:p-10">
-            {isSubmitted ? (
-              <div className="py-8 text-center space-y-4">
+            {submittedRecord ? (
+              <div className="py-8 text-center space-y-5">
                 <div className="w-11 h-11 rounded-full border border-copper-400 text-copper-400 flex items-center justify-center mx-auto">
                   <Check className="w-5 h-5" />
                 </div>
-                <h3 className="font-display font-bold text-2xl text-white">
-                  Audit Confirmed, {formData.name || 'Homeowner'}.
-                </h3>
-                <p className="text-sm text-white/75 max-w-md mx-auto">
-                  A senior director will call <span className="text-copper-400">{formData.phone}</span> shortly
-                  to schedule your scan at <span className="text-white">{formData.address}</span>.
-                </p>
-                <button
-                  onClick={() => setIsSubmitted(false)}
-                  className="text-xs font-mono text-copper-400 hover:text-white underline cursor-pointer"
-                >
-                  Submit another property
-                </button>
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-copper-400 block">
+                    Reference #{submittedRecord.refId}
+                  </span>
+                  <h3 className="font-display font-bold text-2xl text-white">
+                    Audit Logged, {submittedRecord.name || 'Client'}.
+                  </h3>
+                  <p className="text-sm text-white/75 max-w-md mx-auto">
+                    Your {submittedRecord.channel} request for{' '}
+                    <span className="text-white">{submittedRecord.address}</span> is queued. We will reach out at{' '}
+                    <span className="text-copper-400">{submittedRecord.phone}</span>.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    onClick={handleCopySummary}
+                    className="px-4 py-2.5 border border-white/25 hover:border-copper-400 text-xs font-mono text-white flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-copper-400" />
+                    <span>{copied ? 'Copied Reference' : 'Copy Scope Summary'}</span>
+                  </button>
+                  <button
+                    onClick={() => setSubmittedRecord(null)}
+                    className="px-4 py-2.5 text-xs font-mono text-copper-400 hover:text-white underline cursor-pointer"
+                  >
+                    Submit another property
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -112,12 +143,12 @@ export default function SectionEstimate() {
                   </div>
                   <div>
                     <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-white/70 mb-1.5">
-                      Phone Number *
+                      Phone / WhatsApp *
                     </label>
                     <input
                       type="tel"
                       required
-                      placeholder="(214) 555-0192"
+                      placeholder={region.phonePlaceholder}
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       className="w-full px-4 py-3 bg-carbon-950 border border-white/20 text-sm text-white focus:outline-none focus:border-copper-400 placeholder:text-white/35"
@@ -128,12 +159,12 @@ export default function SectionEstimate() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-white/70 mb-1.5">
-                      Property Address &amp; ZIP *
+                      Property Address &amp; Country/ZIP *
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="1234 Preston Rd, Dallas 75205"
+                      placeholder={region.addressPlaceholder}
                       value={formData.address}
                       onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                       className="w-full px-4 py-3 bg-carbon-950 border border-white/20 text-sm text-white focus:outline-none focus:border-copper-400 placeholder:text-white/35"
@@ -157,18 +188,37 @@ export default function SectionEstimate() {
                   </div>
                 </div>
 
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {['4K On-Site / Video Audit', 'WhatsApp Scope Review', 'Architectural Call'].map(
+                    (ch) => (
+                      <button
+                        type="button"
+                        key={ch}
+                        onClick={() => setFormData({ ...formData, channel: ch })}
+                        className={`px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider border transition-colors cursor-pointer ${
+                          formData.channel === ch
+                            ? 'bg-white text-carbon-950 border-white font-semibold'
+                            : 'bg-carbon-950 text-white/65 border-white/15 hover:border-white/40'
+                        }`}
+                      >
+                        {ch}
+                      </button>
+                    )
+                  )}
+                </div>
+
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-4 bg-copper-400 hover:bg-copper-300 text-carbon-950 font-display font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="group w-full py-4 bg-copper-400 hover:bg-copper-300 text-carbon-950 font-display font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <span>{isSubmitting ? 'Confirming...' : 'Book Free 4K Drone Audit'}</span>
-                  <ArrowUpRight className="w-4 h-4" />
+                  <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </button>
 
                 <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-white/55">
                   <Lock className="w-3 h-3 text-copper-400" />
-                  <span>Private consultation. Your details are never sold or shared.</span>
+                  <span>Private consultation. Encrypted intake, never sold or shared.</span>
                 </div>
               </form>
             )}

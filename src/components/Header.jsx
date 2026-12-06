@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Phone, ArrowUpRight, Menu, X } from 'lucide-react';
+import { Phone, ArrowUpRight, Menu, X, Globe } from 'lucide-react';
+import { REGIONS } from '../config/siteConfig';
 
-export default function Header({ onOpenEstimate }) {
+export default function Header({ onOpenEstimate, siteBrand, regionKey, onChangeRegion }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -15,6 +17,27 @@ export default function Header({ onOpenEstimate }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    const ids = ['craft', 'materials', 'portfolio', 'process', 'faq'];
+    const elements = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!elements.length || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target?.id) {
+          setActiveSection(`#${visible[0].target.id}`);
+        }
+      },
+      { rootMargin: '-35% 0px -45% 0px', threshold: [0.1, 0.4] }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
   const navLinks = [
     { label: 'Craft', num: '01', href: '#craft' },
     { label: 'Systems', num: '02', href: '#materials' },
@@ -23,13 +46,21 @@ export default function Header({ onOpenEstimate }) {
     { label: 'FAQ', num: '05', href: '#faq' },
   ];
 
+  const regionOrder = ['us', 'uk', 'eu', 'uae'];
+  const currentRegion = REGIONS[regionKey] || REGIONS.us;
+  const cycleRegion = () => {
+    const idx = regionOrder.indexOf(regionKey);
+    const nextKey = regionOrder[(idx + 1) % regionOrder.length];
+    onChangeRegion(nextKey);
+  };
+
   return (
     <header className="fixed top-0 left-0 right-0 z-50">
       <nav
         className={`transition-colors duration-300 ease-out py-3.5 ${
           !isScrolled
-            ? 'bg-white border-b border-carbon-950/10 text-carbon-950 shadow-fine'
-            : 'bg-carbon-950/45 backdrop-blur-md border-b border-white/15 text-white'
+            ? 'bg-white/95 backdrop-blur-md border-b border-carbon-950/10 text-carbon-950 shadow-fine'
+            : 'bg-carbon-950/65 backdrop-blur-md border-b border-white/15 text-white'
         }`}
       >
         <div className="max-w-site mx-auto px-5 sm:px-10 flex items-center justify-between gap-6">
@@ -49,70 +80,111 @@ export default function Header({ onOpenEstimate }) {
             </svg>
             <div>
               <span className="font-display font-bold text-sm tracking-[0.22em] uppercase block leading-none">
-                RIDGELINE
+                {siteBrand.brand}
               </span>
               <span
                 className={`text-[9px] font-mono tracking-[0.18em] uppercase block mt-1 ${
                   !isScrolled ? 'text-stone-500' : 'text-stone-300'
                 }`}
               >
-                Dallas · Fort Worth
+                {siteBrand.city}
               </span>
             </div>
           </a>
 
-          {/* Primary Navigation */}
+          {/* Primary Navigation with Active Scroll Spy */}
           <div className="hidden lg:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <a
-                key={link.num}
-                href={link.href}
-                className={`group flex items-baseline gap-1.5 text-[13px] font-sans font-medium transition-colors ${
-                  !isScrolled
-                    ? 'text-carbon-700 hover:text-carbon-950'
-                    : 'text-white/90 hover:text-white'
-                }`}
-              >
-                <span
-                  className={`text-[10px] font-mono tabular-nums font-medium ${
-                    !isScrolled ? 'text-copper-600' : 'text-copper-400'
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.href;
+              return (
+                <a
+                  key={link.num}
+                  href={link.href}
+                  className={`relative group flex items-baseline gap-1.5 text-[13px] font-sans font-medium transition-colors py-1 ${
+                    !isScrolled
+                      ? isActive
+                        ? 'text-carbon-950 font-semibold'
+                        : 'text-carbon-700 hover:text-carbon-950'
+                      : isActive
+                        ? 'text-white font-semibold'
+                        : 'text-white/85 hover:text-white'
                   }`}
                 >
-                  {link.num}
-                </span>
-                <span>{link.label}</span>
-              </a>
-            ))}
+                  <span
+                    className={`text-[10px] font-mono tabular-nums font-medium ${
+                      !isScrolled ? 'text-copper-600' : 'text-copper-400'
+                    }`}
+                  >
+                    {link.num}
+                  </span>
+                  <span>{link.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="navActiveUnderline"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className={`absolute bottom-0 left-0 right-0 h-[1.5px] ${
+                        !isScrolled ? 'bg-copper-600' : 'bg-copper-400'
+                      }`}
+                    />
+                  )}
+                </a>
+              );
+            })}
           </div>
 
-          {/* Desktop CTAs */}
-          <div className="hidden lg:flex items-center gap-6 shrink-0">
+          {/* Desktop Controls: Region Switcher + Phone + CTA */}
+          <div className="hidden lg:flex items-center gap-4 shrink-0">
+            <button
+              onClick={cycleRegion}
+              title="Switch market currency and measurement unit"
+              className={`px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-[0.14em] border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                !isScrolled
+                  ? 'border-carbon-950/15 text-carbon-700 hover:border-copper-600 hover:text-copper-600'
+                  : 'border-white/20 text-white/85 hover:border-copper-400 hover:text-copper-400'
+              }`}
+            >
+              <Globe className="w-3 h-3" />
+              <span>{currentRegion.short}</span>
+            </button>
+
             <a
-              href="tel:2148337663"
+              href={siteBrand.phoneHref}
               className={`text-xs font-mono tabular-nums tracking-wide transition-colors ${
                 !isScrolled
                   ? 'text-carbon-700 hover:text-copper-600'
                   : 'text-white/90 hover:text-copper-400'
               }`}
             >
-              (214) 833-7663
+              {siteBrand.phone}
             </a>
 
             <button
               onClick={() => onOpenEstimate()}
-              className={`px-5 py-2.5 text-xs font-display font-semibold tracking-wide transition-all duration-200 flex items-center gap-2 cursor-pointer ${
+              className={`group px-5 py-2.5 text-xs font-display font-semibold tracking-wide transition-colors duration-200 flex items-center gap-2 cursor-pointer ${
                 !isScrolled
                   ? 'bg-carbon-950 text-white hover:bg-copper-600'
                   : 'bg-copper-400 text-carbon-950 hover:bg-copper-300'
               }`}
             >
               <span>Book Drone Audit</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </button>
           </div>
 
           {/* Mobile / Tablet Controls */}
-          <div className="flex items-center gap-2.5 lg:hidden">
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              onClick={cycleRegion}
+              aria-label="Switch currency and unit"
+              className={`px-2.5 py-2 text-[10px] font-mono uppercase border cursor-pointer transition-colors ${
+                !isScrolled
+                  ? 'border-carbon-950/15 text-carbon-900'
+                  : 'border-white/25 text-white'
+              }`}
+            >
+              {currentRegion.code}
+            </button>
+
             <button
               onClick={() => onOpenEstimate()}
               className={`px-3.5 py-2 text-[11px] font-display font-semibold tracking-wide cursor-pointer transition-colors ${
@@ -163,11 +235,11 @@ export default function Header({ onOpenEstimate }) {
 
               <div className="pt-2 flex flex-col gap-2.5">
                 <a
-                  href="tel:2148337663"
+                  href={siteBrand.phoneHref}
                   className="w-full py-3 border border-carbon-950/15 text-carbon-900 font-mono text-xs flex items-center justify-center gap-2"
                 >
                   <Phone className="w-3.5 h-3.5 text-copper-600" />
-                  <span>(214) 833-7663</span>
+                  <span>{siteBrand.phone}</span>
                 </a>
                 <button
                   onClick={() => {

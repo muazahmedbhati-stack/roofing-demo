@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+const EASE_OUT_EXPO = [0.22, 1, 0.36, 1];
 
 export default function SectionCraft() {
   const [activeAnnotation, setActiveAnnotation] = useState(0);
@@ -31,6 +34,8 @@ export default function SectionCraft() {
     {
       code: '01',
       coord: { top: '52%', left: '50%' },
+      pan: { x: '0%', y: '-0.2%' },
+      badgeAlign: 'right',
       tag: '20 oz. Hand-Braked Copper Valley',
       detail: 'Cold-rolled open W-valleys eliminate exposed fasteners in high-volume water channels.',
       spec: 'ASTM B370 Copper · Zero Exposed Nails',
@@ -38,6 +43,8 @@ export default function SectionCraft() {
     {
       code: '02',
       coord: { top: '48%', left: '24%' },
+      pan: { x: '2.2%', y: '0.2%' },
+      badgeAlign: 'right',
       tag: '6-Nail Hurricane Fastening',
       detail: 'Six hot-dipped ring-shank nails per shingle driven flush to ±0.06" depth tolerance.',
       spec: '130 MPH Uplift Certified',
@@ -45,6 +52,8 @@ export default function SectionCraft() {
     {
       code: '03',
       coord: { top: '38%', left: '78%' },
+      pan: { x: '-2.3%', y: '1.2%' },
+      badgeAlign: 'left',
       tag: 'Counter-Flashed Limestone Rake',
       detail: 'Hand-soldered stepped copper flashing sheds water cleanly off masonry walls.',
       spec: 'Custom Brake-Formed Apron',
@@ -52,6 +61,8 @@ export default function SectionCraft() {
     {
       code: '04',
       coord: { top: '30%', left: '34%' },
+      pan: { x: '1.5%', y: '2.0%' },
+      badgeAlign: 'right',
       tag: 'Continuous Ridge Exhaust',
       detail: 'External-baffle ridge ventilation vents summer attic heat and protects decking.',
       spec: '18 sq. in. NFA / Linear Foot',
@@ -59,6 +70,9 @@ export default function SectionCraft() {
   ];
 
   const active = annotations[activeAnnotation];
+  const stepPin = (delta) => {
+    setActiveAnnotation((prev) => (prev + delta + annotations.length) % annotations.length);
+  };
 
   return (
     <section
@@ -71,11 +85,14 @@ export default function SectionCraft() {
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
           className="grid grid-cols-2 lg:grid-cols-4 border border-carbon-950/12 divide-x divide-y lg:divide-y-0 divide-carbon-950/12 bg-limestone-100 mb-14"
         >
           {uspPillars.map((item) => (
-            <div key={item.code} className="p-5 sm:p-6">
+            <div
+              key={item.code}
+              className="p-5 sm:p-6 transition-colors duration-300 hover:bg-white"
+            >
               <span className="text-[10px] font-mono font-medium text-copper-600 tracking-[0.18em] block mb-1.5 tabular-nums">
                 USP {item.code}
               </span>
@@ -99,50 +116,89 @@ export default function SectionCraft() {
           </div>
 
           <p className="text-sm text-carbon-700 max-w-sm">
-            Tap any numbered pinpoint to inspect our standard metalwork and fastening tolerances.
+            Select any numbered pinpoint to inspect our metalwork tolerances and fastening geometry.
           </p>
         </div>
 
-        {/* Detail Plate */}
+        {/* Detail Plate with Synchronized Macro Focus Pan */}
         <div className="bg-limestone-100 border border-carbon-950/12 shadow-editorial overflow-hidden">
-          <div className="relative h-[320px] sm:h-[420px] lg:h-[480px] w-full overflow-hidden bg-carbon-950">
-            <img
-              src="/images/craft-detail.jpg"
-              alt="Charcoal Class 4 shingles meeting oxidized copper valley flashing and limestone masonry"
-              className="w-full h-full object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/35 via-transparent to-transparent pointer-events-none" />
+          <div className="relative h-[320px] sm:h-[420px] lg:h-[500px] w-full overflow-hidden bg-carbon-950">
+            <motion.div
+              animate={{
+                scale: 1.06,
+                x: active.pan.x,
+                y: active.pan.y,
+              }}
+              transition={{ duration: 0.75, ease: EASE_OUT_EXPO }}
+              className="relative w-full h-full will-change-transform"
+            >
+              <img
+                src="/images/craft-detail.jpg"
+                alt="Charcoal Class 4 shingles meeting oxidized copper valley flashing and limestone masonry"
+                className="w-full h-full object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/40 via-transparent to-carbon-950/15 pointer-events-none" />
 
-            {annotations.map((ann, idx) => {
-              const isActive = activeAnnotation === idx;
-              return (
-                <button
-                  key={ann.code}
-                  onClick={() => setActiveAnnotation(idx)}
-                  style={{ top: ann.coord.top, left: ann.coord.left }}
-                  aria-label={ann.tag}
-                  className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-all duration-200 cursor-pointer border ${
-                    isActive
-                      ? 'bg-copper-400 text-carbon-950 border-white scale-110 shadow-obsidian-lg'
-                      : 'bg-carbon-950/90 text-white border-white/70 hover:bg-copper-400 hover:text-carbon-950'
-                  }`}
-                >
-                  {ann.code}
-                </button>
-              );
-            })}
+              {annotations.map((ann, idx) => {
+                const isActive = activeAnnotation === idx;
+                return (
+                  <div
+                    key={ann.code}
+                    style={{ top: ann.coord.top, left: ann.coord.left }}
+                    className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
+                  >
+                    {!isActive && (
+                      <span className="absolute inset-0 rounded-full bg-copper-400/50 animate-ping pointer-events-none" />
+                    )}
+                    <button
+                      onClick={() => setActiveAnnotation(idx)}
+                      aria-label={ann.tag}
+                      className={`relative w-10 h-10 rounded-full flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-all duration-300 cursor-pointer border ${
+                        isActive
+                          ? 'bg-copper-400 text-carbon-950 border-white scale-110 shadow-obsidian-lg ring-4 ring-copper-400/30'
+                          : 'bg-carbon-950/90 text-white border-white/75 hover:bg-copper-400 hover:text-carbon-950'
+                      }`}
+                    >
+                      {ann.code}
+                    </button>
+
+                    {/* On-Plate Floating Spec Tag (Desktop) */}
+                    <AnimatePresence>
+                      {isActive && (
+                        <motion.div
+                          initial={{ opacity: 0, x: ann.badgeAlign === 'left' ? 8 : -8 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                          className={`hidden md:block absolute top-1/2 -translate-y-1/2 pointer-events-none whitespace-nowrap bg-carbon-950/90 backdrop-blur-md border border-white/20 px-3 py-1.5 text-left shadow-obsidian-lg ${
+                            ann.badgeAlign === 'left' ? 'right-12' : 'left-12'
+                          }`}
+                        >
+                          <span className="block text-[9px] font-mono uppercase tracking-[0.16em] text-copper-400">
+                            {ann.spec}
+                          </span>
+                          <span className="block text-xs font-display font-semibold text-white">
+                            {ann.tag}
+                          </span>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </motion.div>
           </div>
 
-          {/* Concise Spec Ribbon */}
+          {/* Concise Spec Ribbon with Prev/Next */}
           <div className="p-5 sm:p-7 bg-white border-t border-carbon-950/10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex-1 min-h-[60px] flex items-center">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={active.code}
-                  initial={{ opacity: 0, y: 5 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -5 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
                   className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 w-full"
                 >
                   <div className="shrink-0">
@@ -161,6 +217,14 @@ export default function SectionCraft() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => stepPin(-1)}
+                aria-label="Previous engineering detail"
+                className="w-8 h-8 border border-carbon-950/15 flex items-center justify-center text-carbon-800 hover:border-carbon-950 hover:bg-limestone-100 transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+
               {annotations.map((ann, idx) => (
                 <button
                   key={ann.code}
@@ -174,6 +238,14 @@ export default function SectionCraft() {
                   {ann.code}
                 </button>
               ))}
+
+              <button
+                onClick={() => stepPin(1)}
+                aria-label="Next engineering detail"
+                className="w-8 h-8 border border-carbon-950/15 flex items-center justify-center text-carbon-800 hover:border-carbon-950 hover:bg-limestone-100 transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
         </div>

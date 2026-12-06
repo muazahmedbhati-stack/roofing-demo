@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, ArrowUpRight } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { X, Check, ArrowUpRight, Copy } from 'lucide-react';
+import { REGIONS, recordAuditLead } from '../config/siteConfig';
 
-export default function EstimateModal({ isOpen, onClose, initialService = '' }) {
+export default function EstimateModal({
+  isOpen,
+  onClose,
+  initialService = '',
+  siteBrand,
+  region = REGIONS.us,
+}) {
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -14,7 +22,14 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submittedRecord, setSubmittedRecord] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSubmittedRecord(null);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (initialService) {
@@ -22,13 +37,33 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
     }
   }, [initialService]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-    }, 450);
+    const saved = await recordAuditLead({
+      ...formData,
+      region: region.code,
+      brand: siteBrand?.brand || 'RIDGELINE',
+    });
+    setIsSubmitting(false);
+    setSubmittedRecord(saved);
+    try {
+      confetti({
+        particleCount: 45,
+        spread: 60,
+        origin: { y: 0.6 },
+        colors: ['#E59A3C', '#F1B052', '#FFFFFF', '#0C0E10'],
+      });
+    } catch {}
+  };
+
+  const handleCopy = () => {
+    if (!submittedRecord) return;
+    const txt = `Ref: ${submittedRecord.refId} | ${submittedRecord.service} | ${submittedRecord.address} | ${submittedRecord.preferredWindow}`;
+    navigator.clipboard?.writeText(txt).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   return (
@@ -45,14 +80,14 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="bg-white text-carbon-950 border border-carbon-950/15 max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-obsidian-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-6 sm:px-8 bg-limestone-200 border-b border-carbon-950/10 flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-mono font-medium uppercase tracking-[0.18em] text-copper-600 block mb-1">
-                  Ridgeline · Dallas–Fort Worth
+                  {siteBrand?.brand || 'RIDGELINE'} · {siteBrand?.city || 'Dallas–Fort Worth'}
                 </span>
                 <h3 className="font-display font-bold text-2xl sm:text-3xl text-carbon-950 tracking-[-0.02em]">
                   Schedule Roof Assessment
@@ -69,33 +104,45 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
             </div>
 
             <div className="p-6 sm:p-8">
-              {isSubmitted ? (
+              {submittedRecord ? (
                 <div className="py-8 text-center space-y-5">
                   <div className="w-12 h-12 rounded-full border border-copper-600 text-copper-600 flex items-center justify-center mx-auto">
                     <Check className="w-6 h-6" />
                   </div>
 
                   <div className="space-y-2">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-copper-600 block">
+                      Reference #{submittedRecord.refId}
+                    </span>
                     <h4 className="font-display font-bold text-2xl sm:text-3xl text-carbon-950">
                       Assessment Confirmed
                     </h4>
                     <p className="text-sm text-carbon-700 max-w-sm mx-auto leading-relaxed">
-                      Thank you, <span className="font-medium text-carbon-950">{formData.name}</span>.
+                      Thank you, <span className="font-medium text-carbon-950">{submittedRecord.name}</span>.
                       A senior project director will contact{' '}
-                      <span className="text-copper-600 font-medium">{formData.phone}</span> shortly to
-                      confirm your {formData.preferredWindow} window.
+                      <span className="text-copper-600 font-medium">{submittedRecord.phone}</span> shortly to
+                      confirm your {submittedRecord.preferredWindow} window.
                     </p>
                   </div>
 
-                  <button
-                    onClick={() => {
-                      setIsSubmitted(false);
-                      onClose();
-                    }}
-                    className="px-6 py-3 bg-carbon-950 hover:bg-copper-600 text-white text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer"
-                  >
-                    Return to Site
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      onClick={handleCopy}
+                      className="px-4 py-3 border border-carbon-950/20 hover:border-copper-600 text-xs font-mono uppercase tracking-wider text-carbon-900 flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-copper-600" />
+                      <span>{copied ? 'Copied' : 'Copy Reference'}</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSubmittedRecord(null);
+                        onClose();
+                      }}
+                      className="px-6 py-3 bg-carbon-950 hover:bg-copper-600 text-white text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      Return to Site
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -116,12 +163,12 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
 
                     <div>
                       <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500 mb-1.5">
-                        Phone Number *
+                        Phone / WhatsApp *
                       </label>
                       <input
                         type="tel"
                         required
-                        placeholder="(214) 555-0192"
+                        placeholder={region.phonePlaceholder}
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         className="w-full px-3.5 py-2.5 bg-limestone-100 border border-carbon-950/15 text-sm text-carbon-950 focus:outline-none focus:border-copper-600 placeholder:text-stone-400"
@@ -146,12 +193,12 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
 
                     <div>
                       <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500 mb-1.5">
-                        Property Address &amp; ZIP *
+                        Property Address &amp; ZIP/Postcode *
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder="Street, City, ZIP"
+                        placeholder={region.addressPlaceholder}
                         value={formData.address}
                         onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                         className="w-full px-3.5 py-2.5 bg-limestone-100 border border-carbon-950/15 text-sm text-carbon-950 focus:outline-none focus:border-copper-600 placeholder:text-stone-400"
@@ -186,7 +233,9 @@ export default function EstimateModal({ isOpen, onClose, initialService = '' }) 
                         <option value="Morning (8 AM – 12 PM)">Morning (8 AM – 12 PM)</option>
                         <option value="Afternoon (12 PM – 4 PM)">Afternoon (12 PM – 4 PM)</option>
                         <option value="Evening (4 PM – 7 PM)">Evening (4 PM – 7 PM)</option>
-                        <option value="Weekend Appointment">Weekend Appointment</option>
+                        <option value="International Video Walkthrough">
+                          International Video Walkthrough
+                        </option>
                       </select>
                     </div>
 
