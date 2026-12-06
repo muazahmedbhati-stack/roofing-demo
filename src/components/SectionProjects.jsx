@@ -83,7 +83,7 @@ export default function SectionProjects({ onOpenEstimate }) {
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.4, delay: idx * 0.06 }}
+              transition={{ duration: 0.45, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
               onClick={() => {
                 setSelectedProject(prj);
                 setSliderPos(50);
@@ -94,7 +94,7 @@ export default function SectionProjects({ onOpenEstimate }) {
                 <img
                   src={prj.afterImage}
                   alt={prj.title}
-                  className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700"
+                  className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
                   loading="lazy"
                 />
               </div>
@@ -174,16 +174,13 @@ export default function SectionProjects({ onOpenEstimate }) {
                       />
 
                       <div
-                        className="absolute inset-y-0 left-0 overflow-hidden"
-                        style={{ width: `${sliderPos}%` }}
+                        className="absolute inset-0 overflow-hidden"
+                        style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
                       >
                         <img
                           src={selectedProject.beforeImage}
                           alt="Pre-restoration roof"
-                          className="absolute inset-0 h-full object-cover max-w-none"
-                          style={{
-                            width: sliderPos > 0 ? `${(100 / sliderPos) * 100}%` : '100%',
-                          }}
+                          className="absolute inset-0 w-full h-full object-cover"
                         />
                       </div>
 

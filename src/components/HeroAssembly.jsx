@@ -1,36 +1,94 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight, Play, Pause } from 'lucide-react';
 
 const TOTAL_FRAMES = 94;
+const AUTOPLAY_DURATION_SEC = 8.5;
+const EASE_OUT_EXPO = [0.22, 1, 0.36, 1];
+
+const PHASES = [
+  {
+    code: '01',
+    label: 'CDX Decking',
+    pct: 0.04,
+    eyebrow: 'Dallas–Fort Worth · 50-Year Architectural Roofs',
+    title: 'Architecture built',
+    highlight: 'from the roof down.',
+    description: '4K Thermal Twin before tear-off. Hand-braked copper & Class 4 protection in 48 hours.',
+  },
+  {
+    code: '02',
+    label: 'Ice & Water',
+    pct: 0.28,
+    eyebrow: 'Layer 02 · 50-Mil Membrane',
+    title: 'Sealed beneath',
+    highlight: 'every valley.',
+    description: 'Self-healing elastomeric barrier locked over inspected 5/8" fir substrate.',
+  },
+  {
+    code: '03',
+    label: 'Class 4 Matrix',
+    pct: 0.56,
+    eyebrow: 'Layer 03 · 130 MPH Uplift',
+    title: 'Engineered for',
+    highlight: 'Texas hailstorms.',
+    description: 'UL 2218 Class 4 impact shingles secured on a 6-nail ring-shank schedule.',
+  },
+  {
+    code: '04',
+    label: 'Copper Trim',
+    pct: 0.78,
+    eyebrow: 'Layer 04 · 20 oz. Copper',
+    title: 'Zero exposed',
+    highlight: 'valley fasteners.',
+    description: 'Hand-braked open copper valleys paired with continuous baffle ridge exhaust.',
+  },
+  {
+    code: '05',
+    label: '50-Yr System',
+    pct: 0.96,
+    eyebrow: 'Layer 05 · Master Elite®',
+    title: 'Built to protect',
+    highlight: 'for fifty years.',
+    description: '100% salaried W2 artisans and transferable non-prorated warranty coverage.',
+  },
+];
+
+function getPhaseForProgress(progress) {
+  if (progress < 0.2) return 0;
+  if (progress < 0.45) return 1;
+  if (progress < 0.72) return 2;
+  if (progress < 0.88) return 3;
+  return 4;
+}
 
 export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
-  const imagesRef = useRef([]);
-  const lastDrawnIndexRef = useRef(-1);
-  const lastPctRef = useRef(-1);
+  const ctxRef = useRef(null);
+  const coverRectRef = useRef(null);
+  const framesRef = useRef(new Array(TOTAL_FRAMES).fill(null));
+  const lastDrawnFloatRef = useRef(-1);
+  const isVisibleRef = useRef(true);
 
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [isPlayingAuto, setIsPlayingAuto] = useState(false);
-
+  const progressRef = useRef(0);
   const targetFrameRef = useRef(0);
   const currentFrameRef = useRef(0);
-  const autoPlayTimerRef = useRef(null);
+  const isPlayingAutoRef = useRef(false);
 
-  const drawFrame = useCallback((frameIndex) => {
+  const [currentPhase, setCurrentPhase] = useState(0);
+  const [isPlayingAuto, setIsPlayingAuto] = useState(false);
+
+  useEffect(() => {
+    isPlayingAutoRef.current = isPlayingAuto;
+  }, [isPlayingAuto]);
+
+  const computeCoverRect = useCallback((sourceWidth, sourceHeight) => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) return;
-
-    const idx = Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.round(frameIndex)));
-    const img = imagesRef.current[idx];
-    if (!img || !img.complete || img.naturalWidth === 0) return;
-
+    if (!canvas || !sourceWidth || !sourceHeight) return null;
     const width = canvas.width;
     const height = canvas.height;
-    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const imgRatio = sourceWidth / sourceHeight;
     const canvasRatio = width / height;
 
     let drawWidth, drawHeight, offsetX, offsetY;
@@ -46,217 +104,296 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
       offsetY = 0;
     }
 
-    ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+    const rect = { offsetX, offsetY, drawWidth, drawHeight };
+    coverRectRef.current = rect;
+    return rect;
   }, []);
 
-  useEffect(() => {
-    let isCancelled = false;
-    const images = new Array(TOTAL_FRAMES);
-
-    const firstImg = new Image();
-    firstImg.src = '/media/roof-frames/frame_000.webp';
-    const onFirstLoaded = () => {
-      if (isCancelled) return;
-      images[0] = firstImg;
-      drawFrame(0);
-      lastDrawnIndexRef.current = 0;
-    };
-    if (firstImg.decode) {
-      firstImg.decode().then(onFirstLoaded).catch(onFirstLoaded);
-    } else {
-      firstImg.onload = onFirstLoaded;
-    }
-
-    for (let i = 1; i < TOTAL_FRAMES; i++) {
-      const img = new Image();
-      const frameNum = String(i).padStart(3, '0');
-      img.src = `/media/roof-frames/frame_${frameNum}.webp`;
-      const onFrameDecoded = () => {
-        if (isCancelled) return;
-        images[i] = img;
-      };
-      if (img.decode) {
-        img.decode().then(onFrameDecoded).catch(onFrameDecoded);
-      } else {
-        img.onload = onFrameDecoded;
+  const findNearestLoadedFrame = useCallback((targetIdx) => {
+    const frames = framesRef.current;
+    if (frames[targetIdx]) return frames[targetIdx];
+    for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
+      if (targetIdx - offset >= 0 && frames[targetIdx - offset]) {
+        return frames[targetIdx - offset];
+      }
+      if (targetIdx + offset < TOTAL_FRAMES && frames[targetIdx + offset]) {
+        return frames[targetIdx + offset];
       }
     }
+    return null;
+  }, []);
 
-    imagesRef.current = images;
+  const drawBlendedFrame = useCallback(
+    (frameFloat) => {
+      const canvas = canvasRef.current;
+      const ctx = ctxRef.current;
+      if (!canvas || !ctx) return;
+
+      const clampedFloat = Math.max(0, Math.min(TOTAL_FRAMES - 1, frameFloat));
+      const idx0 = Math.floor(clampedFloat);
+      const idx1 = Math.min(TOTAL_FRAMES - 1, idx0 + 1);
+      const frac = clampedFloat - idx0;
+
+      const baseFrame = findNearestLoadedFrame(idx0);
+      if (!baseFrame) return;
+
+      const rect =
+        coverRectRef.current ||
+        computeCoverRect(
+          baseFrame.naturalWidth || baseFrame.width,
+          baseFrame.naturalHeight || baseFrame.height
+        );
+      if (!rect) return;
+
+      ctx.globalAlpha = 1;
+      ctx.drawImage(baseFrame, rect.offsetX, rect.offsetY, rect.drawWidth, rect.drawHeight);
+
+      if (frac > 0.008 && idx1 !== idx0) {
+        const nextFrame = framesRef.current[idx1];
+        if (nextFrame) {
+          ctx.globalAlpha = frac;
+          ctx.drawImage(nextFrame, rect.offsetX, rect.offsetY, rect.drawWidth, rect.drawHeight);
+          ctx.globalAlpha = 1;
+        }
+      }
+    },
+    [computeCoverRect, findNearestLoadedFrame]
+  );
+
+  // Progressive keyframe-first preloading with bounded concurrency and ImageBitmap decode
+  useEffect(() => {
+    let isCancelled = false;
+    const bitmapsToClose = [];
+
+    const loadFrame = (index) =>
+      new Promise((resolve) => {
+        if (isCancelled) {
+          resolve();
+          return;
+        }
+        const img = new Image();
+        img.decoding = 'async';
+        const frameNum = String(index).padStart(3, '0');
+        img.src = `/media/roof-frames/frame_${frameNum}.webp`;
+
+        const finalize = async () => {
+          if (isCancelled) {
+            resolve();
+            return;
+          }
+          try {
+            if (typeof createImageBitmap === 'function') {
+              const bitmap = await createImageBitmap(img);
+              if (isCancelled) {
+                bitmap.close();
+                resolve();
+                return;
+              }
+              bitmapsToClose.push(bitmap);
+              framesRef.current[index] = bitmap;
+            } else {
+              framesRef.current[index] = img;
+            }
+          } catch {
+            if (img.naturalWidth > 0) {
+              framesRef.current[index] = img;
+            }
+          }
+
+          if (index === 0 || lastDrawnFloatRef.current < 0) {
+            drawBlendedFrame(currentFrameRef.current);
+            lastDrawnFloatRef.current = currentFrameRef.current;
+          }
+          resolve();
+        };
+
+        img.onload = () => {
+          if (img.decode) {
+            img.decode().then(finalize).catch(finalize);
+          } else {
+            finalize();
+          }
+        };
+        img.onerror = () => resolve();
+      });
+
+    const loadAllFrames = async () => {
+      // Load frame 0 immediately for instant first paint
+      await loadFrame(0);
+      if (isCancelled) return;
+
+      // Build prioritized order: stride-4 keyframes first, then fill in-between frames
+      const queue = [];
+      const seen = new Set([0]);
+      for (let i = 4; i < TOTAL_FRAMES; i += 4) {
+        queue.push(i);
+        seen.add(i);
+      }
+      for (let i = 1; i < TOTAL_FRAMES; i++) {
+        if (!seen.has(i)) queue.push(i);
+      }
+
+      const CONCURRENCY = 6;
+      let cursor = 0;
+      const worker = async () => {
+        while (!isCancelled && cursor < queue.length) {
+          const nextIdx = queue[cursor++];
+          await loadFrame(nextIdx);
+        }
+      };
+
+      await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+    };
+
+    loadAllFrames();
+
     return () => {
       isCancelled = true;
+      bitmapsToClose.forEach((bmp) => {
+        try {
+          bmp.close();
+        } catch {}
+      });
+      framesRef.current = new Array(TOTAL_FRAMES).fill(null);
     };
-  }, [drawFrame]);
+  }, [drawBlendedFrame]);
 
+  // Canvas sizing & context caching
   useEffect(() => {
     const handleResize = () => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
 
       const ctx = canvas.getContext('2d', { alpha: false });
       if (ctx) {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
+        ctxRef.current = ctx;
       }
 
-      lastDrawnIndexRef.current = -1;
-      drawFrame(currentFrameRef.current);
+      coverRectRef.current = null;
+      lastDrawnFloatRef.current = -1;
+      drawBlendedFrame(currentFrameRef.current);
+      lastDrawnFloatRef.current = currentFrameRef.current;
     };
 
     handleResize();
     window.addEventListener('resize', handleResize, { passive: true });
     return () => window.removeEventListener('resize', handleResize);
-  }, [drawFrame]);
+  }, [drawBlendedFrame]);
 
+  // Pause canvas loop when hero is completely scrolled out of view
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisibleRef.current = entry.isIntersecting;
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Scroll tracking synchronized with Lenis or native scroll
   useEffect(() => {
     const updateProgress = () => {
-      if (!containerRef.current || isPlayingAuto) return;
+      if (!containerRef.current || isPlayingAutoRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       const totalScrollable = containerRef.current.offsetHeight - window.innerHeight;
       if (totalScrollable <= 0) return;
 
-      const scrolled = -rect.top;
-      const rawProgress = scrolled / totalScrollable;
+      const rawProgress = -rect.top / totalScrollable;
       const clamped = Math.max(0, Math.min(1, rawProgress));
 
+      progressRef.current = clamped;
       targetFrameRef.current = clamped * (TOTAL_FRAMES - 1);
 
-      const roundedPct = Math.round(clamped * 100);
-      if (roundedPct !== lastPctRef.current) {
-        lastPctRef.current = roundedPct;
-        setScrollProgress(clamped);
-      }
+      const nextPhase = getPhaseForProgress(clamped);
+      setCurrentPhase((prev) => (prev !== nextPhase ? nextPhase : prev));
     };
+
+    updateProgress();
 
     if (lenisInstance) {
       lenisInstance.on('scroll', updateProgress);
       return () => lenisInstance.off('scroll', updateProgress);
-    } else {
-      window.addEventListener('scroll', updateProgress, { passive: true });
-      return () => window.removeEventListener('scroll', updateProgress);
     }
-  }, [lenisInstance, isPlayingAuto]);
 
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    return () => window.removeEventListener('scroll', updateProgress);
+  }, [lenisInstance]);
+
+  // Unified delta-time normalized 60/120fps render loop (handles both scroll damping and auto-play)
   useEffect(() => {
     let animId;
-    const renderLoop = () => {
-      const diff = targetFrameRef.current - currentFrameRef.current;
-      if (Math.abs(diff) > 0.005) {
-        currentFrameRef.current += diff * 0.24;
-        const frameToDraw = Math.round(currentFrameRef.current);
-        if (frameToDraw !== lastDrawnIndexRef.current) {
-          drawFrame(frameToDraw);
-          lastDrawnIndexRef.current = frameToDraw;
+    let lastTime = performance.now();
+
+    const renderLoop = (now) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (isVisibleRef.current) {
+        if (isPlayingAutoRef.current) {
+          let nextProgress = progressRef.current + dt / AUTOPLAY_DURATION_SEC;
+          if (nextProgress >= 1) nextProgress = 0;
+          progressRef.current = nextProgress;
+          targetFrameRef.current = nextProgress * (TOTAL_FRAMES - 1);
+
+          // Smooth wrap-around when looping back to frame 0
+          if (targetFrameRef.current < currentFrameRef.current - TOTAL_FRAMES * 0.5) {
+            currentFrameRef.current = targetFrameRef.current;
+          } else {
+            const alpha = 1 - Math.exp(-16 * dt);
+            currentFrameRef.current += (targetFrameRef.current - currentFrameRef.current) * alpha;
+          }
+
+          const nextPhase = getPhaseForProgress(nextProgress);
+          setCurrentPhase((prev) => (prev !== nextPhase ? nextPhase : prev));
+        } else {
+          const diff = targetFrameRef.current - currentFrameRef.current;
+          if (Math.abs(diff) > 0.002) {
+            const alpha = 1 - Math.exp(-12 * dt);
+            currentFrameRef.current += diff * alpha;
+          } else {
+            currentFrameRef.current = targetFrameRef.current;
+          }
+        }
+
+        if (Math.abs(currentFrameRef.current - lastDrawnFloatRef.current) > 0.002) {
+          drawBlendedFrame(currentFrameRef.current);
+          lastDrawnFloatRef.current = currentFrameRef.current;
         }
       }
+
       animId = requestAnimationFrame(renderLoop);
     };
 
     animId = requestAnimationFrame(renderLoop);
     return () => cancelAnimationFrame(animId);
-  }, [drawFrame]);
-
-  useEffect(() => {
-    if (!isPlayingAuto) {
-      if (autoPlayTimerRef.current) cancelAnimationFrame(autoPlayTimerRef.current);
-      return;
-    }
-
-    let progress = scrollProgress >= 0.99 ? 0 : scrollProgress;
-    const speed = 0.0032;
-
-    const step = () => {
-      progress += speed;
-      if (progress > 1) progress = 0;
-      setScrollProgress(progress);
-      targetFrameRef.current = progress * (TOTAL_FRAMES - 1);
-      currentFrameRef.current = targetFrameRef.current;
-      const frameToDraw = Math.round(currentFrameRef.current);
-      if (frameToDraw !== lastDrawnIndexRef.current) {
-        drawFrame(frameToDraw);
-        lastDrawnIndexRef.current = frameToDraw;
-      }
-      autoPlayTimerRef.current = requestAnimationFrame(step);
-    };
-
-    autoPlayTimerRef.current = requestAnimationFrame(step);
-    return () => {
-      if (autoPlayTimerRef.current) cancelAnimationFrame(autoPlayTimerRef.current);
-    };
-  }, [isPlayingAuto, drawFrame]);
+  }, [drawBlendedFrame]);
 
   const seekToStage = (progress) => {
     setIsPlayingAuto(false);
+    isPlayingAutoRef.current = false;
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const totalScrollable = containerRef.current.offsetHeight - window.innerHeight;
     const targetScrollY = window.scrollY + rect.top + progress * totalScrollable;
 
     if (lenisInstance) {
-      lenisInstance.scrollTo(targetScrollY, { duration: 0.9 });
+      lenisInstance.scrollTo(targetScrollY, { duration: 1.0 });
     } else {
       window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
     }
   };
 
-  const currentPhase =
-    scrollProgress < 0.2 ? 0 :
-    scrollProgress < 0.45 ? 1 :
-    scrollProgress < 0.72 ? 2 :
-    scrollProgress < 0.88 ? 3 : 4;
-
-  const phases = [
-    {
-      code: '01',
-      label: 'CDX Decking',
-      pct: 0.04,
-      eyebrow: 'Dallas–Fort Worth · 50-Year Architectural Roofs',
-      title: 'Architecture built',
-      highlight: 'from the roof down.',
-      description: '4K Thermal Twin before tear-off. Hand-braked copper & Class 4 protection in 48 hours.',
-    },
-    {
-      code: '02',
-      label: 'Ice & Water',
-      pct: 0.28,
-      eyebrow: 'Layer 02 · 50-Mil Membrane',
-      title: 'Sealed beneath',
-      highlight: 'every valley.',
-      description: 'Self-healing elastomeric barrier locked over inspected 5/8" fir substrate.',
-    },
-    {
-      code: '03',
-      label: 'Class 4 Matrix',
-      pct: 0.56,
-      eyebrow: 'Layer 03 · 130 MPH Uplift',
-      title: 'Engineered for',
-      highlight: 'Texas hailstorms.',
-      description: 'UL 2218 Class 4 impact shingles secured on a 6-nail ring-shank schedule.',
-    },
-    {
-      code: '04',
-      label: 'Copper Trim',
-      pct: 0.78,
-      eyebrow: 'Layer 04 · 20 oz. Copper',
-      title: 'Zero exposed',
-      highlight: 'valley fasteners.',
-      description: 'Hand-braked open copper valleys paired with continuous baffle ridge exhaust.',
-    },
-    {
-      code: '05',
-      label: '50-Yr System',
-      pct: 0.96,
-      eyebrow: 'Layer 05 · Master Elite®',
-      title: 'Built to protect',
-      highlight: 'for fifty years.',
-      description: '100% salaried W2 artisans and transferable non-prorated warranty coverage.',
-    },
-  ];
-
-  const active = phases[currentPhase];
+  const active = PHASES[currentPhase];
 
   return (
     <section
@@ -265,11 +402,11 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
       style={{ height: '240vh' }}
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between">
-        {/* 60FPS Architectural Assembly Canvas */}
+        {/* 60FPS Sub-Frame Blended Architectural Assembly Canvas */}
         <div className="absolute inset-0 z-0 select-none">
           <canvas
             ref={canvasRef}
-            className="w-full h-full object-cover object-center brightness-[1.06] contrast-[1.04]"
+            className="w-full h-full object-cover object-center will-change-transform"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-carbon-950/65 via-carbon-950/25 to-transparent w-full lg:w-1/2 pointer-events-none" />
         </div>
@@ -278,25 +415,29 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
 
         {/* Main Content */}
         <div className="relative z-20 max-w-site mx-auto px-5 sm:px-10 w-full my-auto flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <motion.div
-            key={currentPhase}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-xl"
-          >
-            <p className="text-[11px] font-mono font-medium uppercase tracking-[0.2em] text-copper-400 mb-4">
-              {active.eyebrow}
-            </p>
+          <div className="max-w-xl">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentPhase}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+              >
+                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.2em] text-copper-400 mb-4">
+                  {active.eyebrow}
+                </p>
 
-            <h1 className="font-display font-bold text-4xl sm:text-6xl lg:text-[4.25rem] text-white leading-[1.03] tracking-[-0.03em] mb-5">
-              {active.title} <br />
-              <span className="text-copper-400">{active.highlight}</span>
-            </h1>
+                <h1 className="font-display font-bold text-4xl sm:text-6xl lg:text-[4.25rem] text-white leading-[1.03] tracking-[-0.03em] mb-5">
+                  {active.title} <br />
+                  <span className="text-copper-400">{active.highlight}</span>
+                </h1>
 
-            <p className="text-sm sm:text-base text-white/85 font-normal leading-relaxed max-w-md mb-7">
-              {active.description}
-            </p>
+                <p className="text-sm sm:text-base text-white/85 font-normal leading-relaxed max-w-md mb-7">
+                  {active.description}
+                </p>
+              </motion.div>
+            </AnimatePresence>
 
             <div className="flex flex-wrap items-center gap-3.5">
               <button
@@ -314,7 +455,7 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
                 Selected Work
               </a>
             </div>
-          </motion.div>
+          </div>
 
           {/* Desktop Layer Selector */}
           <div className="hidden lg:flex flex-col w-72 bg-carbon-950/80 backdrop-blur-md border border-white/15 p-4">
@@ -330,26 +471,33 @@ export default function HeroAssembly({ onOpenEstimate, lenisInstance }) {
             </div>
 
             <div className="space-y-1">
-              {phases.map((step, idx) => {
+              {PHASES.map((step, idx) => {
                 const isActive = currentPhase === idx;
                 return (
                   <button
                     key={step.code}
                     onClick={() => seekToStage(step.pct)}
-                    className={`w-full px-3 py-2 text-left text-xs transition-colors flex items-center gap-2.5 cursor-pointer ${
+                    className={`relative w-full px-3 py-2 text-left text-xs transition-colors flex items-center gap-2.5 cursor-pointer ${
                       isActive
-                        ? 'bg-copper-400 text-carbon-950 font-semibold'
+                        ? 'text-carbon-950 font-semibold'
                         : 'text-white/85 hover:bg-white/10'
                     }`}
                   >
+                    {isActive && (
+                      <motion.span
+                        layoutId="heroPhaseActive"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 bg-copper-400"
+                      />
+                    )}
                     <span
-                      className={`font-mono text-[10px] tabular-nums ${
+                      className={`relative z-10 font-mono text-[10px] tabular-nums transition-colors ${
                         isActive ? 'text-carbon-950 font-semibold' : 'text-copper-400'
                       }`}
                     >
                       {step.code}
                     </span>
-                    <span className="truncate font-sans">{step.label}</span>
+                    <span className="relative z-10 truncate font-sans">{step.label}</span>
                   </button>
                 );
               })}

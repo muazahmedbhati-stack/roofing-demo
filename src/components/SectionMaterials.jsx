@@ -160,20 +160,20 @@ export default function SectionMaterials({ onOpenEstimate }) {
           {/* Material Image & Specs (7 cols) */}
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-12 border-b lg:border-b-0 lg:border-r border-white/12">
             <div className="sm:col-span-6 relative min-h-[260px] bg-carbon-950 overflow-hidden">
-              <AnimatePresence mode="wait">
+              <AnimatePresence initial={false}>
                 <motion.img
                   key={current.code}
                   src={current.image}
                   alt={current.name}
-                  initial={{ opacity: 0.4, scale: 1.03 }}
+                  initial={{ opacity: 0, scale: 1.03 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0.4 }}
-                  transition={{ duration: 0.3 }}
-                  className="w-full h-full object-cover object-center"
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0 w-full h-full object-cover object-center will-change-transform"
                 />
               </AnimatePresence>
-              <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/90 via-transparent to-transparent pointer-events-none" />
-              <div className="absolute bottom-4 left-4 right-4">
+              <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/90 via-transparent to-transparent pointer-events-none z-10" />
+              <div className="absolute bottom-4 left-4 right-4 z-10">
                 <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-copper-400 block">
                   Specified Brand
                 </span>

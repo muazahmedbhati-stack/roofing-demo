@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
 import Lenis from 'lenis';
 import Header from './components/Header';
 import HeroAssembly from './components/HeroAssembly';
@@ -20,13 +21,12 @@ export default function App() {
 
   useEffect(() => {
     const lenisInstance = new Lenis({
-      duration: 1.05,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.085,
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 1.0,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 0.95,
+      touchMultiplier: 1.3,
       infinite: false,
     });
 
@@ -68,7 +68,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-carbon-950 font-sans">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-white text-carbon-950 font-sans">
       <Header onOpenEstimate={handleOpenEstimate} />
 
       <main>
@@ -96,6 +97,7 @@ export default function App() {
         isOpenExternal={isCookieModalOpen}
         onCloseExternal={() => setIsCookieModalOpen(false)}
       />
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

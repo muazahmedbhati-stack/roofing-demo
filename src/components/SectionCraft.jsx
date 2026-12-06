@@ -71,7 +71,7 @@ export default function SectionCraft() {
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.45 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="grid grid-cols-2 lg:grid-cols-4 border border-carbon-950/12 divide-x divide-y lg:divide-y-0 divide-carbon-950/12 bg-limestone-100 mb-14"
         >
           {uspPillars.map((item) => (
@@ -142,7 +142,7 @@ export default function SectionCraft() {
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -5 }}
-                  transition={{ duration: 0.2 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 w-full"
                 >
                   <div className="shrink-0">

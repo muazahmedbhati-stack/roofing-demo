@@ -52,7 +52,7 @@ export default function SectionProcess({ onOpenEstimate }) {
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.35, delay: idx * 0.05 }}
+              transition={{ duration: 0.4, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
               className="p-5 sm:p-6 flex flex-col justify-between"
             >
               <span className="text-[11px] font-mono font-semibold text-copper-600 tabular-nums mb-3 block">

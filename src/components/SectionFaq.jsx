@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Minus, Search, Check } from 'lucide-react';
+import { Plus, Search, Check } from 'lucide-react';
 
 export default function SectionFaq({ onOpenEstimate }) {
   const [openIndex, setOpenIndex] = useState(0);
@@ -123,7 +123,11 @@ export default function SectionFaq({ onOpenEstimate }) {
                       {item.q}
                     </span>
                     <span className="w-7 h-7 border border-carbon-950/15 flex items-center justify-center shrink-0 text-carbon-800 group-hover:border-copper-600 group-hover:text-copper-600 transition-colors">
-                      {isOpen ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                      <Plus
+                        className={`w-3.5 h-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isOpen ? 'rotate-45' : 'rotate-0'
+                        }`}
+                      />
                     </span>
                   </button>
 

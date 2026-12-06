@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Phone, ArrowUpRight, Menu, X } from 'lucide-react';
 
 export default function Header({ onOpenEstimate }) {
@@ -23,12 +24,12 @@ export default function Header({ onOpenEstimate }) {
   ];
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
+    <header className="fixed top-0 left-0 right-0 z-50">
       <nav
-        className={`transition-all duration-300 ${
+        className={`transition-colors duration-300 ease-out py-3.5 ${
           !isScrolled
-            ? 'bg-white border-b border-carbon-950/10 py-4 text-carbon-950 shadow-fine'
-            : 'bg-carbon-950/40 backdrop-blur-md border-b border-white/15 py-3.5 text-white'
+            ? 'bg-white border-b border-carbon-950/10 text-carbon-950 shadow-fine'
+            : 'bg-carbon-950/45 backdrop-blur-md border-b border-white/15 text-white'
         }`}
       >
         <div className="max-w-site mx-auto px-5 sm:px-10 flex items-center justify-between gap-6">
@@ -137,43 +138,51 @@ export default function Header({ onOpenEstimate }) {
         </div>
 
         {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-white text-carbon-950 border-t border-carbon-950/10 px-5 py-5 space-y-4 shadow-editorial">
-            <div className="divide-y divide-carbon-950/10">
-              {navLinks.map((link) => (
-                <a
-                  key={link.num}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between py-3 text-sm font-sans font-medium text-carbon-900 hover:text-copper-600"
-                >
-                  <span>{link.label}</span>
-                  <span className="font-mono text-[11px] text-copper-600 tabular-nums">{link.num}</span>
-                </a>
-              ))}
-            </div>
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:hidden bg-white text-carbon-950 border-t border-carbon-950/10 px-5 py-5 space-y-4 shadow-editorial"
+            >
+              <div className="divide-y divide-carbon-950/10">
+                {navLinks.map((link) => (
+                  <a
+                    key={link.num}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-between py-3 text-sm font-sans font-medium text-carbon-900 hover:text-copper-600 transition-colors"
+                  >
+                    <span>{link.label}</span>
+                    <span className="font-mono text-[11px] text-copper-600 tabular-nums">{link.num}</span>
+                  </a>
+                ))}
+              </div>
 
-            <div className="pt-2 flex flex-col gap-2.5">
-              <a
-                href="tel:2148337663"
-                className="w-full py-3 border border-carbon-950/15 text-carbon-900 font-mono text-xs flex items-center justify-center gap-2"
-              >
-                <Phone className="w-3.5 h-3.5 text-copper-600" />
-                <span>(214) 833-7663</span>
-              </a>
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenEstimate();
-                }}
-                className="w-full py-3 bg-carbon-950 text-white font-display font-semibold text-xs tracking-wide flex items-center justify-center gap-2"
-              >
-                <span>Book Free Drone Audit</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+              <div className="pt-2 flex flex-col gap-2.5">
+                <a
+                  href="tel:2148337663"
+                  className="w-full py-3 border border-carbon-950/15 text-carbon-900 font-mono text-xs flex items-center justify-center gap-2"
+                >
+                  <Phone className="w-3.5 h-3.5 text-copper-600" />
+                  <span>(214) 833-7663</span>
+                </a>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenEstimate();
+                  }}
+                  className="w-full py-3 bg-carbon-950 text-white font-display font-semibold text-xs tracking-wide flex items-center justify-center gap-2"
+                >
+                  <span>Book Free Drone Audit</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </nav>
     </header>
   );
